@@ -330,6 +330,7 @@ fieldset.section > legend { margin-bottom: 10px; }
 .pick-btn:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 .pick-1 { background: var(--yellow); border-color: var(--yellow); }
 .pick-2 { background: #CDD3D6; border-color: #CDD3D6; }
+.pick-3 { background: #D69A6B; border-color: #D69A6B; }
 .pick-chosen { border-color: var(--ink); }
 .pick-none { background: transparent; border: 2px solid var(--line); color: var(--muted); }
 

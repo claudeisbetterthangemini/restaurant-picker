@@ -1,6 +1,6 @@
 // find-places: the host's "Find places" button. Looks up open restaurants near
 // the table's ZIP code with Google Places (New), scores them against everyone's
-// preferences, and saves three matches on the table.
+// preferences, and saves 3 to 8 matches on the table (more for smaller tables).
 //
 // Settings (Supabase > Edge Functions > Secrets):
 //   GOOGLE_PLACES_API_KEY  the Places API key. Until it's set, the function
@@ -207,10 +207,19 @@ Deno.serve(async (req) => {
       return await fail("Nothing open nearby right now. Try a different ZIP code, or switch dine-in and takeout.");
     }
 
-    const matches = pickMatches(places, people, 3);
+    // Smaller tables share more likes, so they get a longer shortlist, and
+    // with two or three people everyone gets three picks instead of two.
+    // Someone on their own just chooses one.
+    const n = people.length;
+    const matchCount = n >= 5 ? 3 : n === 4 ? 4 : n === 3 ? 5 : n === 2 ? 6 : 8;
+    const pickCount = n <= 1 ? 1 : n < 4 ? 3 : 2;
+    const matches = pickMatches(places, people, matchCount);
     const { error: saveError } = await admin
       .from('tables')
-      .update({ status: 'picking', matches, sample: !key, searched_at: new Date().toISOString(), search_error: null })
+      .update({
+        status: 'picking', matches, pick_count: pickCount, sample: !key,
+        searched_at: new Date().toISOString(), search_error: null,
+      })
       .eq('id', tableId)
       .eq('status', 'searching');
     if (saveError) throw saveError;

@@ -30,7 +30,7 @@ Restaurant search runs in the Supabase edge function `supabase/functions/find-pl
 
 ## Trying a table
 
-Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. Everyone picks a 1st and 2nd choice; the table decides once all picks are in, or when the host settles it.
+Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. The shortlist runs from 3 places for five or more people up to 8 for one person. Tables of four or more get two picks each (2 and 1 points), tables of two or three get three (3, 2 and 1 points), and someone on their own just chooses one. The table decides once all picks are in, or when the host settles it.
 
 ## Stages
 

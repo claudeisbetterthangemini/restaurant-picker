@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  decideNow, displayOrder, findPlaces, joinLink, listNames, loadTable, metaLine, ratingLine, resetSearch,
-  setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
+  decideNow, displayOrder, findPlaces, joinLink, listNames, loadTable, memberPicks, metaLine, numberWord,
+  ORDINAL, ratingLine, resetSearch, setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
 } from '../tables';
 
 type Props = { tableId: string; userId: string; onHome: () => void };
@@ -304,29 +304,31 @@ const FIT_WORD = { great: 'great', okay: 'okay', stretch: 'a stretch' } as const
 function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) {
   const me = members.find((m) => m.user_id === userId);
   const matches = displayOrder(table.id, table.matches ?? []);
-  const maxPicks = Math.min(2, matches.length);
-  const [picks, setLocal] = useState<string[]>(() => [me?.first_pick, me?.second_pick].filter(Boolean) as string[]);
+  const maxPicks = Math.min(table.pick_count ?? 2, matches.length);
+  const solo = maxPicks <= 1;
+  const mine = memberPicks(me).join('|');
+  const [picks, setLocal] = useState<string[]>(() => memberPicks(me));
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const saving = useRef(false);
 
   // Follow the server when we're not mid-save (another device, a reset).
   useEffect(() => {
-    if (!saving.current) setLocal([me?.first_pick, me?.second_pick].filter(Boolean) as string[]);
-  }, [me?.first_pick, me?.second_pick]);
+    if (!saving.current) setLocal(mine ? mine.split('|') : []);
+  }, [mine]);
 
   async function toggle(id: string) {
     const at = picks.indexOf(id);
-    let next = picks;
-    if (at === 0) next = [];
-    else if (at === 1) next = [picks[0]];
+    let next: string[];
+    // Undoing a pick also undoes the ones after it, so they stay in order.
+    if (at >= 0) next = picks.slice(0, at);
     else if (picks.length < maxPicks) next = [...picks, id];
     else return;
     setLocal(next);
     setError(null);
     saving.current = true;
     try {
-      await setPicks(table.id, next[0] ?? null, next[1] ?? null);
+      await setPicks(table.id, next);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -335,21 +337,26 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
     }
   }
 
-  const done = (m: Member) => m.first_pick != null && (maxPicks < 2 || m.second_pick != null);
+  const done = (m: Member) => memberPicks(m).length >= Math.max(maxPicks, 1);
   const waiting = members.filter((m) => !done(m)).map((m) => (m.user_id === userId ? 'you' : m.display_name));
   const someonePicked = members.some((m) => m.first_pick != null);
   const names = members.map((m) => m.display_name);
 
-  let status = maxPicks === 2 ? 'Choose your 1st pick. You get two picks.' : 'Choose your pick.';
-  if (picks.length === 1 && maxPicks === 2) status = 'Now choose your 2nd pick. Tap a pick again to undo it.';
-  if (picks.length === maxPicks) {
+  let status = solo
+    ? 'Choose the place you want.'
+    : `Choose your 1st pick. You get ${numberWord(maxPicks).toLowerCase()} picks.`;
+  if (!solo && picks.length > 0 && picks.length < maxPicks) {
+    status = `Now choose your ${ORDINAL[picks.length]} pick. Tap a pick again to undo it.`;
+  }
+  if (!solo && picks.length === maxPicks) {
     status = waiting.length
       ? `Your picks are in. Waiting for ${listNames(waiting)} to pick.`
       : 'Everyone has picked.';
   }
 
-  const title = matches.length === 3 ? 'Three matches for your table'
-    : matches.length === 2 ? 'Two matches for your table' : 'One match for your table';
+  const title = table.pick_count === 1
+    ? `${numberWord(matches.length)} ${matches.length === 1 ? 'match' : 'matches'} for you`
+    : `${numberWord(matches.length)} ${matches.length === 1 ? 'match' : 'matches'} for your table`;
 
   return (
     <main className="screen screen-tight">
@@ -418,12 +425,16 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample }: {
   match: Match; picks: string[]; maxPicks: number; onToggle: () => void; sample: boolean;
 }) {
   const at = picks.indexOf(m.place_id);
+  const solo = maxPicks <= 1;
   let label = 'Not picked';
   let cls = 'pick-btn pick-none';
-  if (at === 0) { label = maxPicks === 2 ? 'Your 1st pick' : 'Your pick'; cls = 'pick-btn pick-1 pick-chosen'; }
-  else if (at === 1) { label = 'Your 2nd pick'; cls = 'pick-btn pick-2 pick-chosen'; }
-  else if (picks.length === 0) { label = maxPicks === 2 ? 'Make this my 1st pick' : 'Make this my pick'; cls = 'pick-btn pick-1'; }
-  else if (picks.length === 1 && maxPicks === 2) { label = 'Make this my 2nd pick'; cls = 'pick-btn pick-2'; }
+  if (at >= 0) {
+    label = solo ? 'Your choice' : `Your ${ORDINAL[at]} pick`;
+    cls = `pick-btn pick-${at + 1} pick-chosen`;
+  } else if (picks.length < maxPicks) {
+    label = solo ? 'Choose this place' : `Make this my ${ORDINAL[picks.length]} pick`;
+    cls = `pick-btn pick-${picks.length + 1}`;
+  }
 
   const link = m.website_uri ?? m.maps_uri;
   return (
@@ -456,7 +467,9 @@ function Decision({ table, members, userId, onHome }: ViewProps) {
   const matches = table.matches ?? [];
   const byId = new Map(matches.map((m) => [m.place_id, m]));
   const chosen = (table.chosen_place_id && byId.get(table.chosen_place_id)) || matches[0];
-  const scores = tally(matches, members);
+  const pickCount = Math.min(table.pick_count ?? 2, matches.length);
+  const solo = table.pick_count === 1;
+  const scores = tally(matches, members, pickCount);
   const takeout = table.mode === 'takeout';
 
   useEffect(() => {
@@ -476,22 +489,24 @@ function Decision({ table, members, userId, onHome }: ViewProps) {
   }
 
   const pickText = (m: Member) => {
-    const a = m.first_pick ? byId.get(m.first_pick)?.name : null;
-    const b = m.second_pick ? byId.get(m.second_pick)?.name : null;
-    if (!a) return 'No picks';
-    return b ? `1st ${a}, 2nd ${b}` : `1st ${a}`;
+    const list = memberPicks(m).map((id, i) => `${ORDINAL[i]} ${byId.get(id)?.name ?? ''}`);
+    return list.length ? list.join(', ') : 'No picks';
   };
+  const pointsHint = pickCount >= 3
+    ? 'A 1st pick counts 3 points, a 2nd 2 and a 3rd 1. Ties go to the better overall match.'
+    : 'A 1st pick counts 2 points, a 2nd pick 1. Ties go to the better overall match.';
 
   return (
     <div className="page-green">
       <main className="screen">
         <BackHome onHome={onHome} light />
         <div className="stack-10">
-          <p className="kicker">The table has chosen</p>
+          <p className="kicker">{solo ? 'You chose' : 'The table has chosen'}</p>
           <h1 className="title title-xl">{chosen.name}</h1>
           <p className="on-green">{metaLine(chosen, table.mode)}</p>
         </div>
 
+        {!solo && (
         <section className="card stack-14" aria-labelledby="how-h">
           <h2 id="how-h" className="section-title">How everyone picked</h2>
           <dl className="pick-grid">
@@ -503,15 +518,16 @@ function Decision({ table, members, userId, onHome }: ViewProps) {
             ))}
           </dl>
           <div className="points">
-            {scores.map(({ match, points }) => (
+            {scores.filter((s) => s.points > 0 || s.match.place_id === chosen.place_id).map(({ match, points }) => (
               <div key={match.place_id} className={`points-row${match.place_id === chosen.place_id ? ' points-win' : ''}`}>
                 <span>{match.name}</span>
                 <span>{points} {points === 1 ? 'point' : 'points'}</span>
               </div>
             ))}
           </div>
-          <p className="hint">A 1st pick counts 2 points, a 2nd pick 1. Ties go to the better overall match.</p>
+          <p className="hint">{pointsHint}</p>
         </section>
+        )}
 
         {chosen.notes.some((n) => n.startsWith('Someone at the table')) && (
           <p className="on-green">Someone at the table has a serious allergy, so check with the restaurant before ordering.</p>

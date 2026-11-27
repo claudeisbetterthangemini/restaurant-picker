@@ -33,6 +33,7 @@ export type TableRow = {
   zip_code: string | null;
   mode: Mode;
   matches: Match[] | null;
+  pick_count: number;
   sample: boolean;
   search_error: string | null;
   chosen_place_id: string | null;
@@ -48,6 +49,7 @@ export type Member = {
   display_name: string;
   first_pick: string | null;
   second_pick: string | null;
+  third_pick: string | null;
   joined_at: string;
 };
 
@@ -117,8 +119,10 @@ export async function findPlaces(tableId: string) {
   if (!data?.ok) throw new Error(data?.error ?? 'The restaurant search failed. Try again.');
 }
 
-export async function setPicks(tableId: string, first: string | null, second: string | null) {
-  const { error } = await supabase.rpc('set_picks', { p_table: tableId, p_first: first, p_second: second });
+export async function setPicks(tableId: string, picks: string[]) {
+  const { error } = await supabase.rpc('set_picks', {
+    p_table: tableId, p_first: picks[0] ?? null, p_second: picks[1] ?? null, p_third: picks[2] ?? null,
+  });
   if (error) throw new Error(message(error, "We couldn't save your pick. Try again."));
 }
 
@@ -221,11 +225,33 @@ export function displayOrder(tableId: string, matches: Match[]) {
   return [...matches].sort((a, b) => h(tableId + a.place_id) - h(tableId + b.place_id));
 }
 
-export function tally(matches: Match[], members: Member[]) {
+// Each person's picks, in order, with the empty ones left off.
+export function memberPicks(m: Member | undefined) {
+  if (!m) return [];
+  const out: string[] = [];
+  for (const id of [m.first_pick, m.second_pick, m.third_pick]) {
+    if (!id) break;
+    out.push(id);
+  }
+  return out;
+}
+
+// With two picks each a 1st pick is 2 points and a 2nd 1; with three picks
+// each it's 3, 2 and 1. The server works out the winner the same way.
+export function tally(matches: Match[], members: Member[], pickCount: number) {
   return matches
     .map((m) => ({
       match: m,
-      points: members.reduce((sum, p) => sum + (p.first_pick === m.place_id ? 2 : p.second_pick === m.place_id ? 1 : 0), 0),
+      points: members.reduce((sum, p) => {
+        const at = memberPicks(p).indexOf(m.place_id);
+        return sum + (at < 0 ? 0 : Math.max(pickCount - at, 0));
+      }, 0),
     }))
     .sort((a, b) => b.points - a.points || b.match.score - a.match.score);
+}
+
+export const ORDINAL = ['1st', '2nd', '3rd'];
+const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export function numberWord(n: number) {
+  return NUMBER_WORDS[n] ?? String(n);
 }

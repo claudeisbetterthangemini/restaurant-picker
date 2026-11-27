@@ -1,4 +1,4 @@
-// Scoring for the three matches. Plain TypeScript with no imports, so it runs
+// Scoring for the matches. Plain TypeScript with no imports, so it runs
 // in the Supabase edge function and can be tested on its own.
 
 export type Person = {
@@ -279,7 +279,7 @@ export function scorePlace(place: Place, people: Person[]): Match {
   };
 }
 
-// Best three, keeping the cuisines varied where the scores allow it.
+// The best few, keeping the cuisines varied where the scores allow it.
 export function pickMatches(places: Place[], people: Person[], count = 3): Match[] {
   const scored = places.map((p) => scorePlace(p, people)).sort((a, b) => b.score - a.score);
   const chosen: Match[] = [];
