@@ -28,10 +28,10 @@ function tokenFromLink(text: string): { token_hash: string; type: EmailOtpType }
 function friendlyError(message: string) {
   const m = message.toLowerCase();
   if (m.includes('rate') || m.includes('security purposes') || m.includes('too many')) {
-    return 'Too many codes asked for just now. Wait a few minutes, then try again.';
+    return 'The app has sent as many sign-in emails as it can for now. Try again in an hour.';
   }
   if (m.includes('expired') || m.includes('invalid') || m.includes('token')) {
-    return "That code didn't work. It may have expired, so ask for a new one.";
+    return "That code didn't work. It may have been used already, expired, or been replaced by a newer email, so use the newest one or ask for a new code.";
   }
   if (m.includes('email')) return "That email address doesn't look right.";
   return 'Something went wrong. Check your connection and try again.';
