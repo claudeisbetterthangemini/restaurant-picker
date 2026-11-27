@@ -1,5 +1,29 @@
 import { useState, type FormEvent } from 'react';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
+
+const LINK_TYPES: EmailOtpType[] = ['magiclink', 'signup', 'email', 'invite'];
+
+// Supabase's built-in email sends a sign-in link rather than a code. A link
+// tapped in Mail opens Safari, not the installed app, so the app also accepts
+// the link pasted in, and signs in with the token inside it.
+function tokenFromLink(text: string): { token_hash: string; type: EmailOtpType } | null {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  const wrapped = url.searchParams.get('q') || url.searchParams.get('url');
+  if (wrapped && /^https?:\/\//.test(wrapped)) {
+    try { url = new URL(wrapped); } catch { /* keep the outer link */ }
+  }
+  const token = url.searchParams.get('token') || url.searchParams.get('token_hash');
+  if (!token) return null;
+  const rawType = url.searchParams.get('type') as EmailOtpType | null;
+  const type = rawType && LINK_TYPES.includes(rawType) ? rawType : 'magiclink';
+  return { token_hash: token, type };
+}
 
 function friendlyError(message: string) {
   const m = message.toLowerCase();
@@ -44,11 +68,10 @@ export default function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim(),
-      token: code.trim(),
-      type: 'email',
-    });
+    const fromLink = tokenFromLink(code);
+    const { error } = fromLink
+      ? await supabase.auth.verifyOtp(fromLink)
+      : await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
     setBusy(false);
     if (error) setError(friendlyError(error.message));
   }
@@ -60,8 +83,8 @@ export default function SignIn() {
         <h1 className="title">{step === 'email' ? 'Sign in' : 'Check your email'}</h1>
         <p className="muted">
           {step === 'email'
-            ? "No password needed. We'll email you a 6-digit code."
-            : 'Type the 6-digit code from the email. It can take a minute to arrive, so check your spam folder too.'}
+            ? "No password needed. We'll email you a sign-in code."
+            : 'It can take a minute to arrive, so check your spam folder too.'}
         </p>
       </header>
 
@@ -83,28 +106,33 @@ export default function SignIn() {
             />
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy || !email.trim()}>
-            {busy ? 'Sending…' : 'Send me a code'}
+            {busy ? 'Sending…' : 'Email me a code'}
           </button>
         </form>
       ) : (
         <form className="card stack-14" onSubmit={verify}>
           {notice && <p className="muted" role="status">{notice}</p>}
           <div className="stack-6">
-            <label htmlFor="code" className="label">Code</label>
+            <label htmlFor="code" className="label">Code or sign-in link</label>
             <input
               id="code"
-              className="input input-code"
+              className="input"
               type="text"
-              inputMode="numeric"
+              inputMode="text"
               autoComplete="one-time-code"
-              pattern="[0-9]{6,10}"
-              maxLength={10}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCode(e.target.value.trim())}
             />
+            <p className="hint">
+              If the email has a code, type it here. If it has a <strong>Sign in</strong> link instead, don't tap it:
+              press and hold it, choose <strong>Copy Link</strong>, then paste it here.
+            </p>
           </div>
-          <button className="btn btn-primary" type="submit" disabled={busy || code.length < 6}>
+          <button className="btn btn-primary" type="submit" disabled={busy || !(tokenFromLink(code) || /^\d{6,10}$/.test(code))}>
             {busy ? 'Checking…' : 'Sign in'}
           </button>
           <div className="row-between">
