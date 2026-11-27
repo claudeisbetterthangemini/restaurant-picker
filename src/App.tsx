@@ -4,14 +4,30 @@ import { isConfigured, supabase, type Profile } from './supabase';
 import SignIn from './screens/SignIn';
 import Preferences from './screens/Preferences';
 import Home from './screens/Home';
+import TableScreen from './screens/Table';
+import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 
-type View = 'home' | 'preferences';
+type View = 'home' | 'preferences' | 'table';
+
+// A join link (/?t=CODE) is remembered before anything else runs, so it
+// survives signing in and setting preferences.
+takeCodeFromUrl();
+
+const TABLE_KEY = 'current-table';
+function savedTable() {
+  try { return localStorage.getItem(TABLE_KEY); } catch { return null; }
+}
+function saveTable(id: string | null) {
+  try { if (id) localStorage.setItem(TABLE_KEY, id); else localStorage.removeItem(TABLE_KEY); } catch { /* ignore */ }
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
-  const [view, setView] = useState<View>('home');
+  const [tableId, setTableId] = useState<string | null>(() => savedTable());
+  const [view, setView] = useState<View>(() => (savedTable() ? 'table' : 'home'));
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,6 +54,19 @@ export default function App() {
     setProfile(undefined);
     if (userId) loadProfile();
   }, [userId, loadProfile]);
+
+  const ready = Boolean(userId && profile?.preferences_saved_at);
+
+  // Join the table from a shared link once the person is signed in and set up.
+  useEffect(() => {
+    if (!ready) return;
+    const code = pendingCode();
+    if (!code) return;
+    clearPendingCode();
+    joinTable(code)
+      .then((id) => { saveTable(id); setTableId(id); setView('table'); setJoinError(null); })
+      .catch((e: Error) => { setJoinError(`Couldn't join table ${code}: ${e.message}`); setView('home'); });
+  }, [ready]);
 
   if (!isConfigured) {
     return (
@@ -89,12 +118,26 @@ export default function App() {
     );
   }
 
+  if (view === 'table' && tableId) {
+    return (
+      <TableScreen
+        key={tableId}
+        tableId={tableId}
+        userId={session.user.id}
+        onHome={() => { saveTable(null); setView('home'); window.scrollTo(0, 0); }}
+      />
+    );
+  }
+
   return (
     <>
       <Home
+        userId={session.user.id}
         name={profile?.display_name ?? ''}
+        joinError={joinError}
+        onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
         onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
-        onSignOut={() => supabase.auth.signOut()}
+        onSignOut={() => { saveTable(null); setTableId(null); supabase.auth.signOut(); }}
       />
       <InstallHint />
     </>

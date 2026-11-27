@@ -8,7 +8,7 @@ The name is a placeholder. To rename the app, change `app.config.json` (name, sh
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
 - Supabase for the database and sign-in with an emailed one-time code
-- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-m8vk29`; switch it back to `main` in Vercel's Environments settings once this work is merged.
+- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-u9nylv`; switch it back to `main` in Vercel's Environments settings once this work is merged.
 
 ## Settings
 
@@ -19,14 +19,19 @@ The app reads two settings at build time. They live in Vercel's project settings
 
 For local work, copy `.env.example` to `.env` and fill them in, then run `npm install` and `npm run dev`.
 
+Restaurant search runs in the Supabase edge function `supabase/functions/find-places`. Its settings live in Supabase > Edge Functions > Secrets, never in this repository:
+
+- `GOOGLE_PLACES_API_KEY`: the Google Places API (New) key. Until it is set, the function uses made-up sample restaurants so tables can be tested.
+- `PLACES_DAILY_CAP` (optional): real searches allowed per day across everyone, default 40. Each person is also held to 10 a day.
+
 ## Database
 
-`supabase/migrations/` holds the schema. Row level security is on for every table: each person can read and change only their own profile.
+`supabase/migrations/` holds the schema. Row level security is on for every table. Each person can read and change only their own profile, and can read only the tables they sit at. Every change to a table goes through a database function that checks who is asking. A daily job closes tables after a day and trims stored Google details after 30 days.
 
 ## Stages
 
 - [x] Stage 1: installable app, code sign-in, preferences and home screens
-- [ ] Stage 2: tables and matches
+- [x] Stage 2: tables, matches and picks
 - [ ] Stage 3: after the meal
 - [ ] Stage 4: places you know
 - [ ] Stage 5: admin tools

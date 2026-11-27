@@ -1,0 +1,300 @@
+// Scoring for the three matches. Plain TypeScript with no imports, so it runs
+// in the Supabase edge function and can be tested on its own.
+
+export type Person = {
+  user_id: string;
+  name: string;
+  dietary: string[];
+  severe_allergy: boolean;
+  favorite_cuisines: string[];
+  skip_cuisines: string[];
+  pickiness: string | null;
+  spice: string | null;
+  distance: string | null;
+  lean: string | null;
+  budget: number | null;
+};
+
+export type Place = {
+  place_id: string;
+  name: string;
+  types: string[];
+  primary_type: string | null;
+  price_level: number | null; // 0 free .. 4 very expensive
+  rating: number | null;
+  rating_count: number | null;
+  distance_m: number | null;
+  closes_in_min: number | null;
+  serves_vegetarian: boolean | null;
+  dine_in: boolean | null;
+  takeout: boolean | null;
+  maps_uri: string | null;
+  website_uri: string | null;
+  phone: string | null;
+  address: string | null;
+};
+
+export type Fit = { user_id: string; name: string; level: 'great' | 'okay' | 'stretch' };
+
+export type Match = Place & {
+  cuisine: string | null;
+  score: number;
+  fit: Fit[];
+  reasons: string[];
+  notes: string[];
+};
+
+const TYPE_CUISINE: Record<string, string> = {
+  american_restaurant: 'American',
+  barbecue_restaurant: 'BBQ',
+  brunch_restaurant: 'Brunch',
+  breakfast_restaurant: 'Brunch',
+  hamburger_restaurant: 'Burgers',
+  caribbean_restaurant: 'Caribbean',
+  chinese_restaurant: 'Chinese',
+  deli: 'Deli',
+  ethiopian_restaurant: 'Ethiopian',
+  french_restaurant: 'French',
+  greek_restaurant: 'Greek',
+  indian_restaurant: 'Indian',
+  italian_restaurant: 'Italian',
+  japanese_restaurant: 'Japanese',
+  korean_restaurant: 'Korean',
+  mediterranean_restaurant: 'Mediterranean',
+  mexican_restaurant: 'Mexican',
+  middle_eastern_restaurant: 'Middle Eastern',
+  lebanese_restaurant: 'Middle Eastern',
+  turkish_restaurant: 'Middle Eastern',
+  pizza_restaurant: 'Pizza',
+  ramen_restaurant: 'Ramen',
+  seafood_restaurant: 'Seafood',
+  steak_house: 'Steakhouse',
+  sushi_restaurant: 'Sushi',
+  spanish_restaurant: 'Tapas',
+  tapas_restaurant: 'Tapas',
+  thai_restaurant: 'Thai',
+  vietnamese_restaurant: 'Vietnamese',
+  chicken_wings_restaurant: 'Wings',
+};
+
+const NAME_CUISINE: [RegExp, string][] = [
+  [/\bpizz/i, 'Pizza'],
+  [/\bsushi\b/i, 'Sushi'],
+  [/\bramen\b/i, 'Ramen'],
+  [/\b(bbq|barbecue|smokehouse)\b/i, 'BBQ'],
+  [/\bwings?\b/i, 'Wings'],
+  [/\bburgers?\b/i, 'Burgers'],
+  [/\b(taco|taqueria|cantina|burrito)/i, 'Mexican'],
+  [/\bthai\b/i, 'Thai'],
+  [/\bpho\b/i, 'Vietnamese'],
+  [/\bdeli\b/i, 'Deli'],
+  [/\bsteak/i, 'Steakhouse'],
+  [/\b(trattoria|osteria|pasta)\b/i, 'Italian'],
+  [/\b(curry|tandoor|masala)\b/i, 'Indian'],
+  [/\b(gyro|souvlaki)\b/i, 'Greek'],
+  [/\b(shawarma|falafel|kebab)\b/i, 'Middle Eastern'],
+  [/\bbrunch\b/i, 'Brunch'],
+];
+
+const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi', 'Vietnamese', 'Middle Eastern', 'Ethiopian']);
+const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen']);
+const HEALTHY_TYPES = new Set(['vegan_restaurant', 'vegetarian_restaurant', 'salad_shop', 'juice_shop', 'acai_shop']);
+const COMFORT_TYPES = new Set(['fast_food_restaurant', 'diner', 'hamburger_restaurant', 'pizza_restaurant', 'barbecue_restaurant']);
+const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings']);
+const SEAFOOD_CUISINES = new Set(['Seafood', 'Sushi']);
+
+const DISTANCE_LIMIT_M: Record<string, number> = { walkable: 1600, short_drive: 10000, anywhere: 30000 };
+
+// Dietary needs Google can't confirm, shown on the card without naming anyone.
+const UNCONFIRMABLE = ['Gluten-free', 'Dairy-free', 'Egg-free', 'Nut allergy', 'Shellfish allergy', 'Diabetic-friendly', 'Halal', 'Kosher', 'Low-carb'];
+const NOTE_LABEL: Record<string, string> = {
+  'Gluten-free': 'gluten-free',
+  'Dairy-free': 'dairy-free',
+  'Egg-free': 'egg-free',
+  'Nut allergy': 'nut-free',
+  'Shellfish allergy': 'shellfish-free',
+  'Diabetic-friendly': 'diabetic-friendly',
+  Halal: 'halal',
+  Kosher: 'kosher',
+  'Low-carb': 'low-carb',
+  Vegetarian: 'vegetarian',
+  Vegan: 'vegan',
+};
+
+export function cuisineOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>): string | null {
+  if (p.primary_type && TYPE_CUISINE[p.primary_type]) return TYPE_CUISINE[p.primary_type];
+  for (const t of p.types) if (TYPE_CUISINE[t]) return TYPE_CUISINE[t];
+  for (const [re, c] of NAME_CUISINE) if (re.test(p.name)) return c;
+  return null;
+}
+
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function possessive(names: string[]): string {
+  const joined = joinNames(names);
+  return joined.endsWith('s') ? `${joined}'` : `${joined}'s`;
+}
+
+type PersonResult = {
+  score: number;
+  favorite: boolean;
+  lean: 'healthy' | 'comfort' | null;
+  spicy: boolean;
+  vegFriendly: boolean;
+};
+
+function scorePerson(person: Person, place: Place, cuisine: string | null): PersonResult {
+  const strict = person.pickiness === 'very_picky' ? 1.5 : person.pickiness === 'not_picky' ? 0.6 : 1;
+  let s = 1;
+  const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false };
+
+  if (cuisine && person.favorite_cuisines.includes(cuisine)) { s += 2; r.favorite = true; }
+  if (cuisine && person.skip_cuisines.includes(cuisine)) s -= 4 * strict;
+
+  // Budget: 1 = $, 2 = $$, 3 = $$$ (Google's 4 counts as $$$ and over).
+  if (place.price_level != null && person.budget != null) {
+    const over = place.price_level - person.budget;
+    if (over > 0) s -= 1.2 * over * strict;
+    else s += 0.3;
+  }
+
+  // Distance.
+  if (place.distance_m != null) {
+    const limit = DISTANCE_LIMIT_M[person.distance ?? 'short_drive'] ?? 10000;
+    if (place.distance_m <= limit) {
+      if (person.distance === 'walkable') s += place.distance_m < 800 ? 1 : 0.5;
+    } else {
+      s -= Math.min(3, ((place.distance_m - limit) / limit) * 2.5) * strict;
+    }
+  }
+
+  // Healthy or comfort lean.
+  const healthy = (cuisine && HEALTHY_CUISINES.has(cuisine)) || place.types.some((t) => HEALTHY_TYPES.has(t));
+  const comfort = (cuisine && COMFORT_CUISINES.has(cuisine)) || place.types.some((t) => COMFORT_TYPES.has(t));
+  if (person.lean === 'healthy') {
+    if (healthy) { s += 1; r.lean = 'healthy'; } else if (comfort) s -= 0.5 * strict;
+  } else if (person.lean === 'comfort') {
+    if (comfort) { s += 1; r.lean = 'comfort'; } else if (healthy) s -= 0.3 * strict;
+  }
+
+  // Spice.
+  const spicy = cuisine ? SPICY_CUISINES.has(cuisine) : false;
+  if (spicy && person.spice === 'hot') { s += 0.5; r.spicy = true; }
+  if (spicy && person.spice === 'mild') s -= 0.4 * strict;
+
+  // Diet.
+  const meatFree = person.dietary.includes('Vegetarian') || person.dietary.includes('Vegan');
+  if (meatFree) {
+    if (place.types.includes('vegan_restaurant') || place.types.includes('vegetarian_restaurant')) { s += 2; r.vegFriendly = true; }
+    else if (place.serves_vegetarian === true) { s += 0.8; r.vegFriendly = true; }
+    else if (place.serves_vegetarian === false) s -= 2.5 * strict;
+    else if (cuisine === 'Steakhouse' || cuisine === 'BBQ') s -= 1.5 * strict;
+  }
+  if (person.dietary.includes('Pescatarian') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s += 0.5;
+  if (person.dietary.includes('Shellfish allergy') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s -= 2.5;
+  if (person.dietary.includes('Halal') && /\bhalal\b/i.test(place.name)) s += 2;
+  if (person.dietary.includes('Kosher') && /\bkosher\b/i.test(place.name)) s += 2;
+
+  r.score = s;
+  return r;
+}
+
+function ratingBonus(p: Place): number {
+  if (p.rating == null) return -0.3;
+  const confidence = (p.rating_count ?? 0) >= 30 ? 1 : 0.5;
+  return (p.rating - 4.0) * 1.5 * confidence;
+}
+
+export function levelFor(score: number): Fit['level'] {
+  if (score >= 2.5) return 'great';
+  if (score >= 0.5) return 'okay';
+  return 'stretch';
+}
+
+export function scorePlace(place: Place, people: Person[]): Match {
+  const cuisine = cuisineOf(place);
+  const results = people.map((p) => ({ person: p, r: scorePerson(p, place, cuisine) }));
+  const scores = results.map((x) => x.r.score);
+  const mean = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length);
+  const min = scores.length ? Math.min(...scores) : 0;
+  const score = Math.round((mean + 0.5 * min + ratingBonus(place)) * 100) / 100;
+
+  const reasons: string[] = [];
+  const fav = results.filter((x) => x.r.favorite).map((x) => x.person.name);
+  if (fav.length) reasons.push(`A favorite cuisine for ${joinNames(fav)}`);
+  if (results.some((x) => x.r.vegFriendly)) {
+    reasons.push(
+      place.types.includes('vegan_restaurant') ? 'An all-vegan menu'
+        : place.types.includes('vegetarian_restaurant') ? 'An all-vegetarian menu'
+          : 'Has vegetarian options, according to Google',
+    );
+  }
+  const healthy = results.filter((x) => x.r.lean === 'healthy').map((x) => x.person.name);
+  if (healthy.length) reasons.push(`Fits ${possessive(healthy)} lean toward healthy food`);
+  const comfort = results.filter((x) => x.r.lean === 'comfort').map((x) => x.person.name);
+  if (comfort.length) reasons.push(`Comfort food, which suits ${joinNames(comfort)}`);
+  if (place.rating != null && place.rating >= 4.5 && (place.rating_count ?? 0) >= 50) {
+    reasons.push(`Rated ${place.rating.toFixed(1)} on Google by ${place.rating_count!.toLocaleString('en-US')} people`);
+  }
+  if (place.price_level != null && people.length && people.every((p) => p.budget == null || place.price_level! <= p.budget)) {
+    reasons.push(people.length > 1 ? "In everyone's budget" : 'In your budget');
+  }
+  if (place.distance_m != null && place.distance_m < 500) reasons.push('Right around the corner');
+  else if (place.distance_m != null && place.distance_m < 1200) reasons.push('An easy walk');
+  const spicy = results.filter((x) => x.r.spicy).map((x) => x.person.name);
+  if (spicy.length) reasons.push(`Something spicy for ${joinNames(spicy)}`);
+
+  // Needs nobody can confirm yet, without saying whose they are.
+  const needs = new Set<string>();
+  for (const p of people) {
+    for (const d of p.dietary) {
+      if (UNCONFIRMABLE.includes(d)) needs.add(NOTE_LABEL[d]);
+      if ((d === 'Vegetarian' || d === 'Vegan') && place.serves_vegetarian == null
+        && !place.types.includes('vegan_restaurant') && !place.types.includes('vegetarian_restaurant')) {
+        needs.add(NOTE_LABEL[d]);
+      }
+    }
+  }
+  const notes: string[] = [];
+  if (needs.size) {
+    const list = [...needs];
+    const text = joinNames(list);
+    notes.push(`${text.charAt(0).toUpperCase()}${text.slice(1)} options not confirmed yet`);
+  }
+  if (people.some((p) => p.severe_allergy)) {
+    notes.push('Someone at the table has a serious allergy, so check with the restaurant before ordering');
+  }
+
+  return {
+    ...place,
+    cuisine,
+    score,
+    fit: results.map((x) => ({ user_id: x.person.user_id, name: x.person.name, level: levelFor(x.r.score) })),
+    reasons: reasons.slice(0, 3),
+    notes,
+  };
+}
+
+// Best three, keeping the cuisines varied where the scores allow it.
+export function pickMatches(places: Place[], people: Person[], count = 3): Match[] {
+  const scored = places.map((p) => scorePlace(p, people)).sort((a, b) => b.score - a.score);
+  const chosen: Match[] = [];
+  const cuisines = new Set<string>();
+  for (const m of scored) {
+    if (chosen.length >= count) break;
+    // Don't let variety pull in something far worse than the best match.
+    if (chosen.length && m.score < chosen[0].score - 3) break;
+    if (m.cuisine && cuisines.has(m.cuisine)) continue;
+    chosen.push(m);
+    if (m.cuisine) cuisines.add(m.cuisine);
+  }
+  for (const m of scored) {
+    if (chosen.length >= count) break;
+    if (!chosen.includes(m)) chosen.push(m);
+  }
+  return chosen.sort((a, b) => b.score - a.score);
+}
