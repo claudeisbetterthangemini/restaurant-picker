@@ -8,7 +8,7 @@ The name is a placeholder. To rename the app, change `app.config.json` (name, sh
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
 - Supabase for the database and sign-in with an emailed one-time code
-- Vercel for hosting; every push is rebuilt automatically
+- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-m8vk29`; switch it back to `main` in Vercel's Environments settings once this work is merged.
 
 ## Settings
 
