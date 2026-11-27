@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { cleanCode, createTable, joinTable, openTableFor, type TableRow } from '../tables';
+import { mealsToRate, type MealToRate } from '../feedback';
 
 type Props = {
   userId: string;
   name: string;
   joinError?: string | null;
   onOpenTable: (tableId: string) => void;
+  onRate: (tableId: string) => void;
   onEditPreferences: () => void;
   onSignOut: () => void;
 };
@@ -17,18 +19,29 @@ const STATUS_TEXT: Record<TableRow['status'], string> = {
   decided: 'Chosen',
 };
 
-export default function Home({ userId, name, joinError, onOpenTable, onEditPreferences, onSignOut }: Props) {
+function whenText(iso: string) {
+  const d = new Date(iso);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace('AM', 'am').replace('PM', 'pm');
+  if (days <= 0) return `today at ${time}`;
+  if (days === 1) return `yesterday at ${time}`;
+  return d.toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onSignOut }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'start' | 'join' | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(joinError ?? null);
   const [open, setOpen] = useState<TableRow | null>(null);
+  const [toRate, setToRate] = useState<MealToRate[]>([]);
 
   useEffect(() => { if (joinError) setError(joinError); }, [joinError]);
 
   useEffect(() => {
     let live = true;
     openTableFor(userId).then((t) => { if (live) setOpen(t); }).catch(() => {});
+    mealsToRate().then((m) => { if (live) setToRate(m); }).catch(() => {});
     return () => { live = false; };
   }, [userId]);
 
@@ -68,6 +81,16 @@ export default function Home({ userId, name, joinError, onOpenTable, onEditPrefe
         {name && <p className="muted">Hi, {name}</p>}
         <h1 className="title title-lg">Who's eating?</h1>
       </header>
+
+      {toRate.map((m) => (
+        <section key={m.table_id} className="card stack-14" aria-labelledby={`rate-${m.table_id}`}>
+          <div className="stack-4">
+            <h2 id={`rate-${m.table_id}`} className="card-title">Rate your meal</h2>
+            <p className="muted">{m.mode === 'takeout' ? 'Takeout' : 'Dine-in'} at {m.place_name ?? 'the place your table chose'}, {whenText(m.decided_at)}</p>
+          </div>
+          <button className="btn btn-primary" onClick={() => onRate(m.table_id)}>Rate it now</button>
+        </section>
+      ))}
 
       {open && (
         <section className="card stack-14" aria-labelledby="open-h">

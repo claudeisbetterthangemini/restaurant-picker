@@ -351,3 +351,52 @@ fieldset.section > legend { margin-bottom: 10px; }
 .btn-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .btn-ghost-light { background: transparent; color: var(--white); border: 1px solid var(--white); }
 .page-green .btn:focus-visible, .page-green .link-btn:focus-visible { outline-color: var(--yellow); }
+
+/* Stage 3: after the meal */
+.rating { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.rate-btn {
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rate-on { background: var(--yellow); border-color: var(--yellow); }
+.rate-btn:focus-visible, .suggest-btn:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.dish-row { padding: 12px; border-radius: 12px; background: #E8ECE5; }
+.dish-box { position: relative; }
+.suggest {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+}
+.suggest-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.suggest-btn:hover { background: #F1F4EF; }
+.suggest-new { font-weight: 600; color: var(--green); }
+.small-link { align-self: flex-start; font-size: 14px; min-height: 36px; }
+.align-start { align-self: flex-start; }
+.textarea { height: auto; min-height: 88px; padding-top: 12px; padding-bottom: 12px; resize: vertical; font-family: inherit; line-height: 1.4; }
+.rate-card .btn { margin-top: 2px; }

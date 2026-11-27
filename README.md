@@ -24,6 +24,10 @@ Restaurant search runs in the Supabase edge function `supabase/functions/find-pl
 - `GOOGLE_PLACES_API_KEY`: the Google Places API (New) key. Until it is set, the function uses made-up sample restaurants so tables can be tested.
 - `PLACES_DAILY_CAP` (optional): real searches allowed per day across everyone, default 40. Each person is also held to 10 a day.
 
+Rating reminders run in the edge function `supabase/functions/send-reminders`. A database job checks every minute and calls it only when a reminder is due. It sends a phone notification (web push), and an email to anyone without notifications once email is set up. Its notification keys are made by the function itself and kept in Supabase Vault. Optional settings, in the same Secrets page:
+
+- `SMTP_USER` and `SMTP_PASSWORD`: a Gmail address and a Google app password for it, for the email fallback. Without them, reminders go only as notifications.
+
 ## Database
 
 `supabase/migrations/` holds the schema. Row level security is on for every table. Each person can read and change only their own profile, and can read only the tables they sit at. Every change to a table goes through a database function that checks who is asking. A daily job closes tables after a day and trims stored Google details after 30 days.
@@ -32,11 +36,15 @@ Restaurant search runs in the Supabase edge function `supabase/functions/find-pl
 
 Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. The shortlist runs from 3 places for five or more people up to 8 for one person. Tables of four or more get two picks each (2 and 1 points), tables of two or three get three (3, 2 and 1 points), and someone on their own just chooses one. The table decides once all picks are in, or when the host settles it.
 
+## After the meal
+
+When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in decision, 1 hour after takeout. Each person can change it to 1, 1½ or 2 hours, or none, on the decision screen. On iPhone, notifications only work in the app opened from the Home Screen (iOS 16.4 or later), after tapping Allow. The reminder opens the feedback form: food and experience ratings, dishes (shared per place, with typo matching), would you go again, quick tags, whether the options were good, and a private note. Home shows a Rate your meal card for a week.
+
 ## Stages
 
 - [x] Stage 1: installable app, code sign-in, preferences and home screens
 - [x] Stage 2: tables, matches and picks
-- [ ] Stage 3: after the meal
+- [x] Stage 3: after the meal
 - [ ] Stage 4: places you know
 - [ ] Stage 5: admin tools
 - [ ] Stage 6: first round of users

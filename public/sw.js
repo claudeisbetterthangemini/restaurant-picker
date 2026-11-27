@@ -1,6 +1,6 @@
 // Minimal service worker: lets the app install and open offline to its last
 // version. Pages are fetched fresh when online; built assets are cached.
-const CACHE = 'app-v1';
+const CACHE = 'app-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
@@ -45,4 +45,38 @@ self.addEventListener('fetch', (event) => {
       )
     );
   }
+});
+
+// Reminders to rate a meal arrive as push messages: {title, body, url, tag}.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  const title = data.title || 'Restaurant Picker';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      tag: data.tag || undefined,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: data.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      for (const c of list) {
+        if (new URL(c.url).origin === self.location.origin) {
+          // Tell the open app where to go, then bring it forward.
+          c.postMessage({ type: 'open', url: target.pathname + target.search });
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target.href);
+    })
+  );
 });

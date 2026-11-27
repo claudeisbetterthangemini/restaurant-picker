@@ -3,8 +3,9 @@ import {
   decideNow, displayOrder, findPlaces, joinLink, listNames, loadTable, memberPicks, metaLine, numberWord,
   ORDINAL, ratingLine, resetSearch, setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
 } from '../tables';
+import RemindCard from './RemindCard';
 
-type Props = { tableId: string; userId: string; onHome: () => void };
+type Props = { tableId: string; userId: string; onHome: () => void; onRate: (tableId: string) => void };
 
 const AVATAR = [
   { bg: '#0E5A47', fg: '#FFFFFF' },
@@ -15,7 +16,7 @@ const AVATAR = [
   { bg: '#CDD3D6', fg: '#17211C' },
 ];
 
-export default function TableScreen({ tableId, userId, onHome }: Props) {
+export default function TableScreen({ tableId, userId, onHome, onRate }: Props) {
   const [table, setTable] = useState<TableRow | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -61,7 +62,7 @@ export default function TableScreen({ tableId, userId, onHome }: Props) {
   if (table.status === 'gathering') return <Lobby {...props} />;
   if (table.status === 'searching') return <Searching {...props} />;
   if (table.status === 'picking') return <Matches {...props} />;
-  return <Decision {...props} />;
+  return <Decision {...props} onRate={() => onRate(table.id)} />;
 }
 
 type ViewProps = {
@@ -463,7 +464,7 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample }: {
   );
 }
 
-function Decision({ table, members, userId, onHome }: ViewProps) {
+function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRate: () => void }) {
   const matches = table.matches ?? [];
   const byId = new Map(matches.map((m) => [m.place_id, m]));
   const chosen = (table.chosen_place_id && byId.get(table.chosen_place_id)) || matches[0];
@@ -533,6 +534,8 @@ function Decision({ table, members, userId, onHome }: ViewProps) {
           <p className="on-green">Someone at the table has a serious allergy, so check with the restaurant before ordering.</p>
         )}
 
+        <RemindCard table={table} userId={userId} onRate={onRate} />
+
         <div className="stack-10 push-down">
           {takeout && chosen.phone && (
             <a className="btn btn-primary btn-link" href={`tel:${chosen.phone.replace(/[^\d+]/g, '')}`}>Call to order</a>
@@ -546,7 +549,6 @@ function Decision({ table, members, userId, onHome }: ViewProps) {
           {table.sample && (
             <p className="on-green center">This was a sample restaurant, so there are no directions or website.</p>
           )}
-          <p className="on-green center small">Reminders to rate the meal arrive in the next update.</p>
         </div>
       </main>
     </div>

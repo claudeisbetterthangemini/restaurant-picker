@@ -5,14 +5,29 @@ import SignIn from './screens/SignIn';
 import Preferences from './screens/Preferences';
 import Home from './screens/Home';
 import TableScreen from './screens/Table';
+import Feedback from './screens/Feedback';
+import { forgetThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 
-type View = 'home' | 'preferences' | 'table';
+type View = 'home' | 'preferences' | 'table' | 'rate';
 
 // A join link (/?t=CODE) is remembered before anything else runs, so it
 // survives signing in and setting preferences.
 takeCodeFromUrl();
+
+// A reminder notification opens /?rate=<table id>.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function takeRateFromUrl(): string | null {
+  const url = new URL(window.location.href);
+  const id = url.searchParams.get('rate');
+  if (url.searchParams.has('rate')) {
+    url.searchParams.delete('rate');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+  return id && UUID.test(id) ? id : null;
+}
+const startRate = takeRateFromUrl();
 
 const TABLE_KEY = 'current-table';
 function savedTable() {
@@ -26,7 +41,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [tableId, setTableId] = useState<string | null>(() => savedTable());
-  const [view, setView] = useState<View>(() => (savedTable() ? 'table' : 'home'));
+  const [view, setView] = useState<View>(() => (startRate ? 'rate' : savedTable() ? 'table' : 'home'));
+  const [rateId, setRateId] = useState<string | null>(startRate);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -38,6 +54,21 @@ export default function App() {
   }, []);
 
   const userId = session?.user.id;
+
+  const openRate = useCallback((id: string) => { setRateId(id); setView('rate'); window.scrollTo(0, 0); }, []);
+
+  // Tapping a reminder while the app is already open.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: string; url?: string } | null;
+      if (d?.type !== 'open' || typeof d.url !== 'string') return;
+      const id = new URL(d.url, window.location.origin).searchParams.get('rate');
+      if (id && UUID.test(id)) openRate(id);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [openRate]);
 
   const loadProfile = useCallback(async () => {
     if (!userId) return;
@@ -118,6 +149,17 @@ export default function App() {
     );
   }
 
+  if (view === 'rate' && rateId) {
+    return (
+      <Feedback
+        key={rateId}
+        tableId={rateId}
+        userId={session.user.id}
+        onDone={() => { setRateId(null); setView('home'); window.scrollTo(0, 0); }}
+      />
+    );
+  }
+
   if (view === 'table' && tableId) {
     return (
       <TableScreen
@@ -125,6 +167,7 @@ export default function App() {
         tableId={tableId}
         userId={session.user.id}
         onHome={() => { saveTable(null); setView('home'); window.scrollTo(0, 0); }}
+        onRate={openRate}
       />
     );
   }
@@ -136,8 +179,9 @@ export default function App() {
         name={profile?.display_name ?? ''}
         joinError={joinError}
         onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
+        onRate={openRate}
         onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
-        onSignOut={() => { saveTable(null); setTableId(null); supabase.auth.signOut(); }}
+        onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
       />
       <InstallHint />
     </>
