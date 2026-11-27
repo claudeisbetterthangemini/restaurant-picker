@@ -4,6 +4,8 @@ import {
   ORDINAL, ratingLine, resetSearch, setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
 } from '../tables';
 import RemindCard from './RemindCard';
+import { confirmDietary, optionWord, setMenuLink, tablePlaceInfo, type TablePlaceInfo } from '../places';
+import { DIETARY } from '../options';
 
 type Props = { tableId: string; userId: string; onHome: () => void; onRate: (tableId: string) => void };
 
@@ -302,6 +304,27 @@ const EXTERNAL = (
 
 const FIT_WORD = { great: 'great', okay: 'okay', stretch: 'a stretch' } as const;
 
+// Menu links and dietary confirmations for a table's matches, kept fresh
+// while the matches screen is open.
+function useTableInfo(tableId: string, matchKey: string) {
+  const [info, setInfo] = useState<Map<string, TablePlaceInfo>>(new Map());
+  const refresh = useCallback(async () => {
+    const rows = await tablePlaceInfo(tableId);
+    setInfo(new Map(rows.map((r) => [r.place_id, r])));
+  }, [tableId]);
+  useEffect(() => { if (matchKey) refresh(); }, [refresh, matchKey]);
+  return { info, refresh };
+}
+
+function joinWords(list: string[]) {
+  if (list.length <= 1) return list[0] ?? '';
+  return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+}
+
+function capital(t: string) {
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) {
   const me = members.find((m) => m.user_id === userId);
   const matches = displayOrder(table.id, table.matches ?? []);
@@ -312,6 +335,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const saving = useRef(false);
+  const { info, refresh } = useTableInfo(table.id, matches.map((m) => m.place_id).join('|'));
 
   // Follow the server when we're not mid-save (another device, a reset).
   useEffect(() => {
@@ -378,7 +402,8 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
       {error && <p className="error" role="alert">{error}</p>}
 
       {matches.map((m) => (
-        <MatchCard key={m.place_id} match={m} picks={picks} maxPicks={maxPicks} onToggle={() => toggle(m.place_id)} sample={table.sample} />
+        <MatchCard key={m.place_id} match={m} picks={picks} maxPicks={maxPicks} onToggle={() => toggle(m.place_id)} sample={table.sample}
+          info={info.get(m.place_id)} onInfoChange={refresh} />
       ))}
 
       {isHost && someonePicked && waiting.length > 0 && (
@@ -422,9 +447,14 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   );
 }
 
-function MatchCard({ match: m, picks, maxPicks, onToggle, sample }: {
+function MatchCard({ match: m, picks, maxPicks, onToggle, sample, info, onInfoChange }: {
   match: Match; picks: string[]; maxPicks: number; onToggle: () => void; sample: boolean;
+  info?: TablePlaceInfo; onInfoChange: () => Promise<void>;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [knowOpen, setKnowOpen] = useState(false);
+  const [thanks, setThanks] = useState<string | null>(null);
+
   const at = picks.indexOf(m.place_id);
   const solo = maxPicks <= 1;
   let label = 'Not picked';
@@ -436,6 +466,19 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample }: {
     label = solo ? 'Choose this place' : `Make this my ${ORDINAL[picks.length]} pick`;
     cls = `pick-btn pick-${picks.length + 1}`;
   }
+
+  // Needs nobody had confirmed when the table searched, less any confirmed since.
+  const asked = m.unconfirmed;
+  const confirmedNow = (info?.dietary ?? []).filter((d) => d.count > 0 && asked?.includes(d.option));
+  const stillOpen = (asked ?? []).filter((o) => !confirmedNow.some((d) => d.option === o));
+  const notes = asked ? m.notes.filter((n) => !n.endsWith('options not confirmed yet')) : m.notes;
+  const oldAsk = !asked && m.notes.some((n) => n.endsWith('options not confirmed yet'));
+  const confirmLines = confirmedNow.map((d) => {
+    const names = d.names ?? [];
+    return names.length
+      ? `${joinWords(names)} confirmed ${optionWord(d.option)} options`
+      : `${d.count} ${d.count === 1 ? 'person has' : 'people have'} confirmed ${optionWord(d.option)} options`;
+  });
 
   const link = m.website_uri ?? m.maps_uri;
   return (
@@ -453,14 +496,129 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample }: {
       {m.fit.length > 0 && (
         <p className="small"><strong>Fit</strong> · {m.fit.map((f) => `${f.name} ${FIT_WORD[f.level]}`).join(' · ')}</p>
       )}
-      {(m.reasons.length > 0 || m.notes.length > 0) && (
+      {(m.reasons.length > 0 || notes.length > 0 || confirmLines.length > 0 || stillOpen.length > 0) && (
         <ul className="reasons">
+          {confirmLines.map((r) => <li key={r}>{CHECK}<span>{r}</span></li>)}
           {m.reasons.map((r) => <li key={r}>{CHECK}<span>{r}</span></li>)}
-          {m.notes.map((n) => <li key={n}>{DASH}<span>{n}</span></li>)}
+          {stillOpen.length > 0 && (
+            <li>{DASH}<span>{capital(joinWords(stillOpen.map(optionWord)))} options not confirmed yet</span></li>
+          )}
+          {notes.map((n) => <li key={n}>{DASH}<span>{n}</span></li>)}
         </ul>
       )}
+      {(stillOpen.length > 0 || oldAsk) && (
+        <button type="button" className="link-btn link-strong know-btn" onClick={() => { setKnowOpen(true); setThanks(null); }}>
+          Know this place?
+        </button>
+      )}
+      {thanks && <p className="status-box" role="status">{thanks}</p>}
+
+      {info?.menu_url ? (
+        <a className="ext-link align-start" href={info.menu_url} target="_blank" rel="noopener noreferrer">Menu{EXTERNAL}</a>
+      ) : !sample && !menuOpen ? (
+        <button type="button" className="link-btn small-link" onClick={() => { setMenuOpen(true); setThanks(null); }}>Add menu link</button>
+      ) : null}
+      {menuOpen && !info?.menu_url && (
+        <MenuForm placeId={m.place_id} onCancel={() => setMenuOpen(false)}
+          onSaved={async () => { setMenuOpen(false); setThanks('Menu link saved. Thanks.'); await onInfoChange(); }} />
+      )}
+
       <button className={cls} onClick={onToggle} aria-pressed={at >= 0}>{label}</button>
+
+      {knowOpen && (
+        <KnowSheet name={m.name} placeId={m.place_id} mine={info?.my_dietary ?? []}
+          onClose={() => setKnowOpen(false)}
+          onSaved={async (added) => {
+            setKnowOpen(false);
+            setThanks(added.length ? `You confirmed ${joinWords(added.map(optionWord))} options. Thanks.` : 'Saved. Thanks.');
+            await onInfoChange();
+          }} />
+      )}
     </article>
+  );
+}
+
+function MenuForm({ placeId, onCancel, onSaved }: { placeId: string; onCancel: () => void; onSaved: () => Promise<void> }) {
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const id = `menu-${placeId}`;
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) { setError('Paste the link to the menu first.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      await setMenuLink(placeId, url);
+      await onSaved();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="inline-form stack-8" onSubmit={save} noValidate>
+      <label htmlFor={id} className="label">Link to the menu</label>
+      <input id={id} className="input" type="url" inputMode="url" autoComplete="off" maxLength={500} placeholder="https://"
+        value={url} onChange={(e) => setUrl(e.target.value)} autoFocus />
+      <p className="hint">Saved for everyone, at any table, from now on.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="row-8">
+        <button className="btn btn-dark grow" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save link'}</button>
+        <button className="btn btn-outline" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function KnowSheet({ name, placeId, mine, onClose, onSaved }: {
+  name: string; placeId: string; mine: string[]; onClose: () => void; onSaved: (added: string[]) => Promise<void>;
+}) {
+  const [picked, setPicked] = useState<string[]>(mine);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await confirmDietary(placeId, picked);
+      await onSaved(picked.filter((o) => !mine.includes(o)));
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={`know-${placeId}`}>
+        <h2 id={`know-${placeId}`} className="section-title">Does {name} have enough options for…</h2>
+        <p className="hint">Tap only what you've seen for yourself.</p>
+        <div className="chips">
+          {DIETARY.map((o) => (
+            <button key={o} type="button" className={`chip${picked.includes(o) ? ' chip-on' : ''}`} aria-pressed={picked.includes(o)}
+              onClick={() => setPicked((l) => (l.includes(o) ? l.filter((x) => x !== o) : [...l, o]))}>
+              {o}
+            </button>
+          ))}
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="row-8">
+          <button className="btn btn-outline" type="button" onClick={onClose}>Back to matches</button>
+          <button className="btn btn-primary grow" type="button" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        </div>
+        <p className="hint">Your table and your picks stay as they are. To rate dishes, go to Places you know later.</p>
+      </div>
+    </div>
   );
 }
 
@@ -472,6 +630,8 @@ function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRa
   const solo = table.pick_count === 1;
   const scores = tally(matches, members, pickCount);
   const takeout = table.mode === 'takeout';
+  const { info } = useTableInfo(table.id, chosen?.place_id ?? '');
+  const menuUrl = chosen ? info.get(chosen.place_id)?.menu_url : null;
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -542,6 +702,9 @@ function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRa
           )}
           {chosen.maps_uri && (
             <a className="btn btn-primary btn-link" href={chosen.maps_uri} target="_blank" rel="noopener noreferrer">Get directions</a>
+          )}
+          {menuUrl && (
+            <a className="btn btn-ghost-light btn-link" href={menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           )}
           {chosen.website_uri && (
             <a className="btn btn-ghost-light btn-link" href={chosen.website_uri} target="_blank" rel="noopener noreferrer">Website</a>

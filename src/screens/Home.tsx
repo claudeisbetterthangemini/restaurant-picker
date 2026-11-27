@@ -9,6 +9,7 @@ type Props = {
   onOpenTable: (tableId: string) => void;
   onRate: (tableId: string) => void;
   onEditPreferences: () => void;
+  onPlaces: () => void;
   onSignOut: () => void;
 };
 
@@ -28,7 +29,7 @@ function whenText(iso: string) {
   return d.toLocaleDateString('en-US', { weekday: 'long' });
 }
 
-export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onSignOut }: Props) {
+export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onSignOut }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'start' | 'join' | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -141,7 +142,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
       </section>
 
       <nav className="footer-links" aria-label="More">
-        <span className="soon-link">Places you know (coming later)</span>
+        <button className="link-btn link-strong" onClick={onPlaces}>Places you know</button>
         <button className="link-btn link-strong" onClick={onEditPreferences}>Edit my preferences</button>
         <button className="link-btn" onClick={onSignOut}>Sign out</button>
       </nav>

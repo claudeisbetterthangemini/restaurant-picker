@@ -8,7 +8,7 @@ The name is a placeholder. To rename the app, change `app.config.json` (name, sh
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
 - Supabase for the database and sign-in with an emailed one-time code
-- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-u9nylv`; switch it back to `main` in Vercel's Environments settings once this work is merged.
+- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-a6fvp4`; switch it back to `main` in Vercel's Environments settings once this work is merged.
 
 ## Settings
 
@@ -30,6 +30,10 @@ Rating reminders run in the edge function `supabase/functions/send-reminders`. A
 
 - `SMTP_USER` and `SMTP_PASSWORD`: a Gmail address and a Google app password for it, for the email fallback. Without them, reminders go only as notifications.
 
+Places you know runs in the edge function `supabase/functions/places-nearby`. It lists restaurants around each person's areas, searches them, and fills in the places they've tried. It asks Google for basic details only (the cheaper tier) and keeps them for up to 30 days (area lists for a day), so repeat visits cost nothing. It has its own daily cap, separate from table searches:
+
+- `BROWSE_DAILY_CALLS` (optional): Google calls a day for browsing across everyone, default 120. Each person gets a third of it.
+
 ## Database
 
 `supabase/migrations/` holds the schema. Row level security is on for every table. Each person can read and change only their own profile, and can read only the tables they sit at. Every change to a table goes through a database function that checks who is asking. A daily job closes tables after a day and trims stored Google details after 30 days.
@@ -47,6 +51,12 @@ When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in 
 - [x] Stage 1: installable app, code sign-in, preferences and home screens
 - [x] Stage 2: tables, matches and picks
 - [x] Stage 3: after the meal
-- [ ] Stage 4: places you know
+- [x] Stage 4: places you know
 - [ ] Stage 5: admin tools
 - [ ] Stage 6: first round of users
+
+## Places you know
+
+Home > Places you know. Add up to five ZIP codes, then mark the places you've tried and rate the food from 1 to 5. Tapping Dishes, dietary options and more opens the place screen: how you've had it, food and experience ratings, the dishes you've had (from the shared list), which dietary options it has enough of (only what you've seen yourself), good-to-know tags and a link to the menu. Meals rated after a table count as tried too.
+
+Your ratings shape your own matches: places you rated well rank higher, more so if you prefer places you know, and places you rated low drop. Dietary options someone confirmed show on the matches as "Alice confirmed gluten-free options", with names only for people at the table. From the matches screen anyone can tap Know this place? to confirm options, or add a menu link, which is shared at every table from then on.

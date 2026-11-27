@@ -8,7 +8,7 @@
 //   PLACES_DAILY_CAP       optional; real searches allowed per day (default 40).
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { pickMatches, type Person, type Place } from './scoring.ts';
 import { SAMPLE_PLACES } from './sample.ts';
 
@@ -110,11 +110,56 @@ async function searchGoogle(key: string, zip: string, mode: string, people: Pers
         website_uri: p.websiteUri ?? null,
         phone: p.nationalPhoneNumber ?? null,
         address: p.formattedAddress ?? null,
+        lat: typeof p.location?.latitude === 'number' ? p.location.latitude : null,
+        lng: typeof p.location?.longitude === 'number' ? p.location.longitude : null,
       };
     })
     // Leave out anywhere closing within 20 minutes, and anything absurdly far.
     .filter((p) => p.closes_in_min == null || p.closes_in_min > 20)
     .filter((p) => p.distance_m == null || p.distance_m <= 40000);
+}
+
+// deno-lint-ignore no-explicit-any
+type Admin = SupabaseClient<any, 'public', any>;
+
+async function addWhatPeopleKnow(admin: Admin, places: Place[], people: Person[]) {
+  const ids = places.map((p) => p.place_id);
+  if (!ids.length || !people.length) return;
+  const [{ data: known }, { data: confirmed }] = await Promise.all([
+    admin.from('known_places').select('user_id, place_id, food')
+      .in('user_id', people.map((p) => p.user_id)).in('place_id', ids),
+    admin.from('place_dietary').select('place_id, user_id, option').in('place_id', ids).limit(5000),
+  ]);
+  for (const k of (known ?? []) as { user_id: string; place_id: string; food: number | null }[]) {
+    const person = people.find((p) => p.user_id === k.user_id);
+    if (person) person.tried![k.place_id] = k.food;
+  }
+  const byPlace = new Map<string, Map<string, { names: string[]; count: number }>>();
+  for (const c of (confirmed ?? []) as { place_id: string; user_id: string; option: string }[]) {
+    const opts = byPlace.get(c.place_id) ?? new Map();
+    byPlace.set(c.place_id, opts);
+    const entry = opts.get(c.option) ?? { names: [], count: 0 };
+    opts.set(c.option, entry);
+    entry.count += 1;
+    const at = people.find((p) => p.user_id === c.user_id);
+    if (at) entry.names.push(at.name);
+  }
+  for (const p of places) {
+    const opts = byPlace.get(p.place_id);
+    p.confirmed = opts ? [...opts.entries()].map(([option, v]) => ({ option, ...v })) : [];
+  }
+}
+
+// Kept so "Places you know" can show these places without asking Google
+// again. A daily job deletes entries after 30 days.
+async function cachePlaces(admin: Admin, places: Place[]) {
+  const rows = places.map((p) => ({
+    place_id: p.place_id, name: p.name, primary_type: p.primary_type, types: p.types, address: p.address,
+    maps_uri: p.maps_uri, website_uri: p.website_uri, price_level: p.price_level, lat: p.lat ?? null, lng: p.lng ?? null,
+    fetched_at: new Date().toISOString(),
+  }));
+  const { error } = await admin.from('place_cache').upsert(rows, { onConflict: 'place_id' });
+  if (error) console.error('place_cache', error.message);
 }
 
 Deno.serve(async (req) => {
@@ -164,7 +209,7 @@ Deno.serve(async (req) => {
     const ids = (members ?? []).map((m) => m.user_id);
     const { data: profiles } = await admin
       .from('profiles')
-      .select('id, dietary, severe_allergy, favorite_cuisines, skip_cuisines, pickiness, spice, distance, lean, budget')
+      .select('id, dietary, severe_allergy, favorite_cuisines, skip_cuisines, pickiness, spice, familiarity, distance, lean, budget')
       .in('id', ids);
     const people: Person[] = (members ?? []).map((m) => {
       const p: Record<string, any> = (profiles ?? []).find((x) => x.id === m.user_id) ?? {};
@@ -180,6 +225,8 @@ Deno.serve(async (req) => {
         distance: p.distance ?? null,
         lean: p.lean ?? null,
         budget: p.budget ?? null,
+        familiarity: p.familiarity ?? null,
+        tried: {},
       };
     });
 
@@ -189,23 +236,28 @@ Deno.serve(async (req) => {
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const cap = Number(Deno.env.get('PLACES_DAILY_CAP') ?? '40');
       const { count: all } = await admin.from('place_searches').select('id', { count: 'exact', head: true })
-        .eq('sample', false).gte('created_at', since);
+        .eq('sample', false).eq('kind', 'table').gte('created_at', since);
       const { count: mine } = await admin.from('place_searches').select('id', { count: 'exact', head: true })
-        .eq('sample', false).eq('user_id', user.id).gte('created_at', since);
+        .eq('sample', false).eq('kind', 'table').eq('user_id', user.id).gte('created_at', since);
       if ((all ?? 0) >= cap || (mine ?? 0) >= 10) {
         return await fail("Restaurant search has hit today's limit. Try again tomorrow.");
       }
       // Logged before calling Google, so failed tries count toward the cap too.
-      await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: false, google_calls: 2 });
+      await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: false, google_calls: 2, kind: 'table' });
       places = await searchGoogle(key, zip, claimed.mode, people);
     } else {
-      await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: true, google_calls: 0 });
+      await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: true, google_calls: 0, kind: 'table' });
       places = SAMPLE_PLACES.filter((p) => (claimed.mode === 'takeout' ? p.takeout !== false : p.dine_in !== false));
     }
 
     if (!places.length) {
       return await fail("Nothing open nearby right now. Try a different ZIP code, or switch dine-in and takeout.");
     }
+
+    // Places you know: everyone's own ratings, and dietary options people
+    // have confirmed (named only if they're at this table).
+    await addWhatPeopleKnow(admin, places, people);
+    if (key) await cachePlaces(admin, places);
 
     // Smaller tables share more likes, so they get a longer shortlist, and
     // with two or three people everyone gets three picks instead of two.

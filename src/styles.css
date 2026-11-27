@@ -400,3 +400,42 @@ fieldset.section > legend { margin-bottom: 10px; }
 .align-start { align-self: flex-start; }
 .textarea { height: auto; min-height: 88px; padding-top: 12px; padding-bottom: 12px; resize: vertical; font-family: inherit; line-height: 1.4; }
 .rate-card .btn { margin-top: 2px; }
+
+/* Stage 4: places you know */
+.wrap { flex-wrap: wrap; }
+.area-chip { display: inline-flex; align-items: center; gap: 4px; padding-right: 4px; }
+.area-x {
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.area-x:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.inline-form { padding: 12px; border-radius: 12px; background: #E8ECE5; }
+.know-btn { align-self: flex-start; font-size: 14px; min-height: 36px; }
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(23, 33, 28, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

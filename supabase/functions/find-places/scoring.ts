@@ -13,6 +13,9 @@ export type Person = {
   distance: string | null;
   lean: string | null;
   budget: number | null;
+  familiarity?: string | null;
+  // Places this person has marked as tried, with their food rating if any.
+  tried?: Record<string, number | null>;
 };
 
 export type Place = {
@@ -32,7 +35,14 @@ export type Place = {
   website_uri: string | null;
   phone: string | null;
   address: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  // Dietary options people have confirmed here ("Places you know"). names
+  // holds only the people at this table; count is everyone.
+  confirmed?: Confirmation[];
 };
+
+export type Confirmation = { option: string; names: string[]; count: number };
 
 export type Fit = { user_id: string; name: string; level: 'great' | 'okay' | 'stretch' };
 
@@ -42,6 +52,9 @@ export type Match = Place & {
   fit: Fit[];
   reasons: string[];
   notes: string[];
+  // The table's dietary needs nobody has confirmed here yet (option names,
+  // e.g. "Gluten-free"), so the matches screen can ask "Know this place?".
+  unconfirmed: string[];
 };
 
 const TYPE_CUISINE: Record<string, string> = {
@@ -145,12 +158,29 @@ type PersonResult = {
   lean: 'healthy' | 'comfort' | null;
   spicy: boolean;
   vegFriendly: boolean;
+  rated: number | null;
 };
 
 function scorePerson(person: Person, place: Place, cuisine: string | null): PersonResult {
   const strict = person.pickiness === 'very_picky' ? 1.5 : person.pickiness === 'not_picky' ? 0.6 : 1;
   let s = 1;
-  const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false };
+  const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false, rated: null };
+  const confirmed = new Set((place.confirmed ?? []).map((c) => c.option));
+
+  // Places you know: your own food rating counts for a lot, and whether you
+  // like familiar places or new ones decides whether having been is a plus.
+  const tried = person.tried ? Object.prototype.hasOwnProperty.call(person.tried, place.place_id) : false;
+  const food = tried ? person.tried![place.place_id] : null;
+  if (tried) {
+    if (food != null) {
+      s += (food - 3) * 0.8 * (food < 3 ? strict : 1);
+      if (food >= 4) r.rated = food;
+    }
+    if (person.familiarity === 'known' && (food == null || food >= 3)) s += 0.6;
+    if (person.familiarity === 'new') s -= 0.4;
+  } else if (person.familiarity === 'new') {
+    s += 0.4;
+  }
 
   if (cuisine && person.favorite_cuisines.includes(cuisine)) { s += 2; r.favorite = true; }
   if (cuisine && person.skip_cuisines.includes(cuisine)) s -= 4 * strict;
@@ -190,6 +220,7 @@ function scorePerson(person: Person, place: Place, cuisine: string | null): Pers
   const meatFree = person.dietary.includes('Vegetarian') || person.dietary.includes('Vegan');
   if (meatFree) {
     if (place.types.includes('vegan_restaurant') || place.types.includes('vegetarian_restaurant')) { s += 2; r.vegFriendly = true; }
+    else if (confirmed.has('Vegan') || (confirmed.has('Vegetarian') && !person.dietary.includes('Vegan'))) s += 1.2;
     else if (place.serves_vegetarian === true) { s += 0.8; r.vegFriendly = true; }
     else if (place.serves_vegetarian === false) s -= 2.5 * strict;
     else if (cuisine === 'Steakhouse' || cuisine === 'BBQ') s -= 1.5 * strict;
@@ -198,6 +229,9 @@ function scorePerson(person: Person, place: Place, cuisine: string | null): Pers
   if (person.dietary.includes('Shellfish allergy') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s -= 2.5;
   if (person.dietary.includes('Halal') && /\bhalal\b/i.test(place.name)) s += 2;
   if (person.dietary.includes('Kosher') && /\bkosher\b/i.test(place.name)) s += 2;
+  // Someone has seen enough options here for this person's other needs.
+  const others = person.dietary.filter((d) => d !== 'Vegetarian' && d !== 'Vegan' && confirmed.has(d)).length;
+  s += Math.min(others, 2) * 0.7;
 
   r.score = s;
   return r;
@@ -224,6 +258,17 @@ export function scorePlace(place: Place, people: Person[]): Match {
   const score = Math.round((mean + 0.5 * min + ratingBonus(place)) * 100) / 100;
 
   const reasons: string[] = [];
+  const needed = new Set(people.flatMap((p) => p.dietary));
+  for (const c of place.confirmed ?? []) {
+    if (!needed.has(c.option) || !c.count) continue;
+    const label = NOTE_LABEL[c.option] ?? c.option.toLowerCase();
+    reasons.push(c.names.length
+      ? `${joinNames(c.names)} confirmed ${label} options`
+      : `${c.count} ${c.count === 1 ? 'person has' : 'people have'} confirmed ${label} options`);
+  }
+  const rated = results.filter((x) => x.r.rated != null);
+  if (rated.length === 1) reasons.push(`${rated[0].person.name} rated the food ${rated[0].r.rated} out of 5`);
+  else if (rated.length > 1) reasons.push(`${joinNames(rated.map((x) => x.person.name))} rated the food 4 or 5 out of 5`);
   const fav = results.filter((x) => x.r.favorite).map((x) => x.person.name);
   if (fav.length) reasons.push(`A favorite cuisine for ${joinNames(fav)}`);
   if (results.some((x) => x.r.vegFriendly)) {
@@ -248,20 +293,23 @@ export function scorePlace(place: Place, people: Person[]): Match {
   const spicy = results.filter((x) => x.r.spicy).map((x) => x.person.name);
   if (spicy.length) reasons.push(`Something spicy for ${joinNames(spicy)}`);
 
-  // Needs nobody can confirm yet, without saying whose they are.
+  // Needs nobody has confirmed yet, without saying whose they are.
+  const confirmedHere = new Set((place.confirmed ?? []).filter((c) => c.count > 0).map((c) => c.option));
   const needs = new Set<string>();
   for (const p of people) {
     for (const d of p.dietary) {
-      if (UNCONFIRMABLE.includes(d)) needs.add(NOTE_LABEL[d]);
+      if (confirmedHere.has(d)) continue;
+      if (UNCONFIRMABLE.includes(d)) needs.add(d);
       if ((d === 'Vegetarian' || d === 'Vegan') && place.serves_vegetarian == null
         && !place.types.includes('vegan_restaurant') && !place.types.includes('vegetarian_restaurant')) {
-        needs.add(NOTE_LABEL[d]);
+        needs.add(d);
       }
     }
   }
+  const unconfirmed = [...needs];
   const notes: string[] = [];
   if (needs.size) {
-    const list = [...needs];
+    const list = unconfirmed.map((d) => NOTE_LABEL[d] ?? d.toLowerCase());
     const text = joinNames(list);
     notes.push(`${text.charAt(0).toUpperCase()}${text.slice(1)} options not confirmed yet`);
   }
@@ -276,6 +324,7 @@ export function scorePlace(place: Place, people: Person[]): Match {
     fit: results.map((x) => ({ user_id: x.person.user_id, name: x.person.name, level: levelFor(x.r.score) })),
     reasons: reasons.slice(0, 3),
     notes,
+    unconfirmed,
   };
 }
 

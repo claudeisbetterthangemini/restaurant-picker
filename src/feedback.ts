@@ -31,7 +31,7 @@ export const TAGS: Record<Mode, TagGroup[]> = {
   ],
 };
 
-export type Dish = { id: number; name: string; ratings: number };
+export type Dish = { id: number; name: string; ratings: number; people?: number };
 export type DishEntry = { name: string; rating: number | null };
 
 export type Feedback = {
@@ -45,9 +45,10 @@ export type Feedback = {
 };
 
 export async function placeDishes(placeId: string): Promise<Dish[]> {
-  const { data, error } = await supabase.rpc('place_dishes', { p_place: placeId });
-  if (error) return [];
-  return (data ?? []) as Dish[];
+  const { data, error } = await supabase.rpc('place_dish_list', { p_place: placeId });
+  if (!error) return (data ?? []) as Dish[];
+  const old = await supabase.rpc('place_dishes', { p_place: placeId });
+  return old.error ? [] : (old.data ?? []) as Dish[];
 }
 
 export async function myFeedback(tableId: string, userId: string): Promise<{ feedback: Feedback; dishes: DishEntry[] } | null> {

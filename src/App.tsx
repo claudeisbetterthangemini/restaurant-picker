@@ -6,11 +6,14 @@ import Preferences from './screens/Preferences';
 import Home from './screens/Home';
 import TableScreen from './screens/Table';
 import Feedback from './screens/Feedback';
+import Places from './screens/Places';
+import PlaceDetail from './screens/PlaceDetail';
+import type { PlaceItem } from './places';
 import { forgetThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 
-type View = 'home' | 'preferences' | 'table' | 'rate';
+type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place';
 
 // A join link (/?t=CODE) is remembered before anything else runs, so it
 // survives signing in and setting preferences.
@@ -43,6 +46,7 @@ export default function App() {
   const [tableId, setTableId] = useState<string | null>(() => savedTable());
   const [view, setView] = useState<View>(() => (startRate ? 'rate' : savedTable() ? 'table' : 'home'));
   const [rateId, setRateId] = useState<string | null>(startRate);
+  const [place, setPlace] = useState<PlaceItem | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -160,6 +164,29 @@ export default function App() {
     );
   }
 
+  if (view === 'place' && place) {
+    return (
+      <PlaceDetail
+        key={place.place_id}
+        place={place}
+        name={profile?.display_name ?? ''}
+        onBack={() => { setView('places'); window.scrollTo(0, 0); }}
+      />
+    );
+  }
+
+  if (view === 'places' || view === 'place') {
+    return (
+      <Places
+        userId={session.user.id}
+        areas={profile?.areas ?? []}
+        onAreasChange={(areas) => setProfile((p) => (p ? { ...p, areas } : p))}
+        onOpenPlace={(p) => { setPlace(p); setView('place'); window.scrollTo(0, 0); }}
+        onBack={() => { setView('home'); window.scrollTo(0, 0); }}
+      />
+    );
+  }
+
   if (view === 'table' && tableId) {
     return (
       <TableScreen
@@ -181,6 +208,7 @@ export default function App() {
         onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
         onRate={openRate}
         onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
+        onPlaces={() => { setView('places'); window.scrollTo(0, 0); }}
         onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
       />
       <InstallHint />

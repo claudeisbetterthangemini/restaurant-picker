@@ -19,6 +19,8 @@ export type Match = {
   fit: Fit[];
   reasons: string[];
   notes: string[];
+  // Dietary needs at the table nobody has confirmed here (option names).
+  unconfirmed?: string[];
 };
 
 export type TableStatus = 'gathering' | 'searching' | 'picking' | 'decided';

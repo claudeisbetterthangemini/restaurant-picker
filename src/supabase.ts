@@ -22,5 +22,6 @@ export type Profile = {
   distance: string | null;
   lean: string | null;
   budget: number | null;
+  areas?: string[];
   preferences_saved_at: string | null;
 };

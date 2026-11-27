@@ -7,7 +7,7 @@ import { listNames, loadTable, numberWord, type Member, type TableRow } from '..
 
 type Props = { tableId: string; userId: string; onDone: () => void };
 
-function Stars({ id, value, onChange, label }: { id: string; value: number | null; onChange: (v: number | null) => void; label: string }) {
+export function Stars({ id, value, onChange, label }: { id: string; value: number | null; onChange: (v: number | null) => void; label: string }) {
   return (
     <div className="rating" role="radiogroup" aria-labelledby={id}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -48,7 +48,12 @@ function Choice<T extends string>({ id, options, value, onChange }: {
   );
 }
 
-function DishRow({ index, entry, dishes, taken, onChange, onRemove }: {
+function dishCount(d: Dish) {
+  if (d.people != null) return d.people === 0 ? 'Not rated yet' : d.people === 1 ? 'Entered by 1 person' : `Entered by ${d.people} people`;
+  return d.ratings === 0 ? 'Not rated yet' : d.ratings === 1 ? 'Rated once' : d.ratings === 2 ? 'Rated twice' : `Rated ${d.ratings} times`;
+}
+
+export function DishRow({ index, entry, dishes, taken, onChange, onRemove }: {
   index: number; entry: DishEntry; dishes: Dish[]; taken: string[];
   onChange: (e: DishEntry) => void; onRemove: () => void;
 }) {
@@ -88,7 +93,7 @@ function DishRow({ index, entry, dishes, taken, onChange, onRemove }: {
                 <button type="button" className="suggest-btn" onMouseDown={(e) => e.preventDefault()}
                   onClick={() => { onChange({ ...entry, name: d.name }); setOpen(false); }}>
                   <span>{d.name}</span>
-                  <span className="hint">{d.ratings === 0 ? 'Not rated yet' : d.ratings === 1 ? 'Rated once' : d.ratings === 2 ? 'Rated twice' : `Rated ${d.ratings} times`}</span>
+                  <span className="hint">{dishCount(d)}</span>
                 </button>
               </li>
             ))}
