@@ -285,7 +285,8 @@ async function details(admin: Admin, key: string | undefined, ids: string[], cen
     const fresh: Cached[] = [];
     for (const id of missing.slice(0, 20)) {
       if (!/^[A-Za-z0-9_-]{10,300}$/.test(id)) continue;
-      budget.take();
+      // Out of today's lookups: show what's known, the rest fills in later.
+      try { budget.take(); } catch { break; }
       const p = await google(key, DETAILS_URL + encodeURIComponent(id), DETAIL_FIELDS);
       const row = p ? fromGoogle({ ...p, businessStatus: 'OPERATIONAL' }) : null;
       if (row) { fresh.push(row); out.set(id, toItem(row, centers)); }
