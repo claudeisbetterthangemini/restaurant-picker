@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/InstallHint.tsx","./src/main.tsx","./src/options.ts","./src/supabase.ts","./src/vite-env.d.ts","./src/screens/Home.tsx","./src/screens/Preferences.tsx","./src/screens/SignIn.tsx","./vite.config.ts","./app.config.json"],"version":"5.9.3"}
