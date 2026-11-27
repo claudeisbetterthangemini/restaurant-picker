@@ -17,6 +17,8 @@ The app reads two settings at build time. They live in Vercel's project settings
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 
+Vercel builds production from the branch set in Vercel > Settings > Environments > Production (Branch Tracking). Every push to that branch goes live.
+
 For local work, copy `.env.example` to `.env` and fill them in, then run `npm install` and `npm run dev`.
 
 Restaurant search runs in the Supabase edge function `supabase/functions/find-places`. Its settings live in Supabase > Edge Functions > Secrets, never in this repository:
