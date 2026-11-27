@@ -17,7 +17,7 @@ The app reads two settings at build time. They live in Vercel's project settings
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-Vercel builds production from the branch set in Vercel > Settings > Environments > Production (Branch Tracking). Every push to that branch goes live.
+Vercel builds production from the branch set in Vercel > Settings > Environments > Production (Branch Tracking). Every push to that branch goes live. Saving a new branch there does not redeploy by itself (the dashboard's Redeploy asks for an emailed code), so push a commit afterwards.
 
 For local work, copy `.env.example` to `.env` and fill them in, then run `npm install` and `npm run dev`.
 
