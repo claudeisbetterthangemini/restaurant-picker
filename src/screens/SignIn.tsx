@@ -1,29 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import type { EmailOtpType } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 
-const LINK_TYPES: EmailOtpType[] = ['magiclink', 'signup', 'email', 'invite'];
-
-// Supabase's built-in email sends a sign-in link rather than a code. A link
-// tapped in Mail opens Safari, not the installed app, so the app also accepts
-// the link pasted in, and signs in with the token inside it.
-function tokenFromLink(text: string): { token_hash: string; type: EmailOtpType } | null {
-  let url: URL;
-  try {
-    url = new URL(text.trim());
-  } catch {
-    return null;
-  }
-  const wrapped = url.searchParams.get('q') || url.searchParams.get('url');
-  if (wrapped && /^https?:\/\//.test(wrapped)) {
-    try { url = new URL(wrapped); } catch { /* keep the outer link */ }
-  }
-  const token = url.searchParams.get('token') || url.searchParams.get('token_hash');
-  if (!token) return null;
-  const rawType = url.searchParams.get('type') as EmailOtpType | null;
-  const type = rawType && LINK_TYPES.includes(rawType) ? rawType : 'magiclink';
-  return { token_hash: token, type };
-}
+const CODE_LENGTH = 6;
 
 function friendlyError(message: string) {
   const m = message.toLowerCase();
@@ -68,10 +46,7 @@ export default function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const fromLink = tokenFromLink(code);
-    const { error } = fromLink
-      ? await supabase.auth.verifyOtp(fromLink)
-      : await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' });
     setBusy(false);
     if (error) setError(friendlyError(error.message));
   }
@@ -113,26 +88,22 @@ export default function SignIn() {
         <form className="card stack-14" onSubmit={verify}>
           {notice && <p className="muted" role="status">{notice}</p>}
           <div className="stack-6">
-            <label htmlFor="code" className="label">Code or sign-in link</label>
+            <label htmlFor="code" className="label">6-digit code</label>
             <input
               id="code"
-              className="input"
+              className="input input-code"
               type="text"
-              inputMode="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={CODE_LENGTH}
               autoComplete="one-time-code"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
               required
               value={code}
-              onChange={(e) => setCode(e.target.value.trim())}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
             />
-            <p className="hint">
-              If the email has a code, type it here. If it has a <strong>Sign in</strong> link instead, don't tap it:
-              press and hold it, choose <strong>Copy Link</strong>, then paste it here.
-            </p>
+            <p className="hint">Type the code from the email. Each new email replaces the code before it.</p>
           </div>
-          <button className="btn btn-primary" type="submit" disabled={busy || !(tokenFromLink(code) || /^\d{6,10}$/.test(code))}>
+          <button className="btn btn-primary" type="submit" disabled={busy || code.length !== CODE_LENGTH}>
             {busy ? 'Checking…' : 'Sign in'}
           </button>
           <div className="row-between">
