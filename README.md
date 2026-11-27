@@ -28,6 +28,10 @@ Restaurant search runs in the Supabase edge function `supabase/functions/find-pl
 
 `supabase/migrations/` holds the schema. Row level security is on for every table. Each person can read and change only their own profile, and can read only the tables they sit at. Every change to a table goes through a database function that checks who is asking. A daily job closes tables after a day and trims stored Google details after 30 days.
 
+## Trying a table
+
+Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. Everyone picks a 1st and 2nd choice; the table decides once all picks are in, or when the host settles it.
+
 ## Stages
 
 - [x] Stage 1: installable app, code sign-in, preferences and home screens
