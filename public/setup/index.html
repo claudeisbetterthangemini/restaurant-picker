@@ -170,7 +170,7 @@ h3 { font-family: var(--display); font-size: 25px; line-height: 1.2; margin: 0; 
 
 /* Home Screen */
 .wall { position: absolute; inset: 0; background: linear-gradient(160deg, #7FA6C9 0%, #A5B9D6 45%, #D7C2C9 100%); }
-.grid { position: absolute; top: 58px; left: 16px; right: 16px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 18px; column-gap: 12px; z-index: 2; }
+.grid { position: absolute; top: 58px; left: 16px; right: 16px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 18px; column-gap: 8px; z-index: 2; }
 .app { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .app i { display: block; width: 52px; height: 52px; border-radius: 13px; background: rgba(255,255,255,0.45); }
 .app b { display: block; width: 34px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.6); }
@@ -251,7 +251,7 @@ body.os-android .status { padding: 6px 22px 0 24px; }
 body.os-android .app img, body.os-android .app i { border-radius: 50%; }
 .droid-blue { color: #0B57D0; }
 /* Chrome on Android: address bar at the top */
-.cbar { position: absolute; top: 42px; left: 0; right: 0; height: 48px; display: flex; gap: 8px; align-items: center; padding: 0 8px 0 12px; background: #FFFFFF; z-index: 8; border-bottom: 1px solid #E3E3E3; }
+.cbar { position: absolute; top: 42px; left: 0; right: 0; height: 48px; display: flex; gap: 8px; align-items: center; padding: 0 20px 0 12px; background: #FFFFFF; z-index: 8; border-bottom: 1px solid #E3E3E3; }
 .cbar .c-ico { flex: none; width: 26px; height: 26px; display: grid; place-items: center; font-size: 17px; color: #333; }
 .cbar .c-addr { flex: 1; height: 34px; border-radius: 17px; background: #EEF0F3; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; color: #111; overflow: hidden; white-space: nowrap; }
 .cbar .c-tabs { flex: none; width: 19px; height: 19px; border: 2px solid #333; border-radius: 5px; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
@@ -268,12 +268,12 @@ body.os-android .app img, body.os-android .app i { border-radius: 50%; }
 .adialog .ad-app { display: flex; gap: 12px; align-items: center; }
 .adialog .ad-app img { width: 44px; height: 44px; border-radius: 50%; }
 .adialog .ad-name { font-size: 15px; font-weight: 500; }
-.adialog .ad-url { font-size: 11.5px; color: #5F6368; }
+.adialog .ad-url { font-size: 11.5px; color: #5F6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .adialog .ad-btns { display: flex; justify-content: flex-end; gap: 26px; padding: 6px 8px 0; font-size: 15px; font-weight: 600; }
 .droid-perm { position: absolute; left: 18px; right: 18px; top: 110px; background: #F3F3F7; border-radius: 26px; z-index: 10; padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 14px; text-align: center; font-family: Roboto, Inter, system-ui, sans-serif; }
 .droid-perm .dp-bell { margin: 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #D3E3FD; display: grid; place-items: center; font-size: 15px; }
 .droid-perm .dp-t { font-size: 15px; line-height: 1.3; color: #1F1F1F; }
-.droid-perm .dp-b { display: flex; flex-direction: column; gap: 8px; }
+.droid-perm .dp-b { display: flex; flex-direction: column; gap: 44px; }
 .droid-perm .dp-b div { background: #D3E3FD; color: #041E49; border-radius: 20px; padding: 10px; font-size: 14px; font-weight: 600; }
 .droid-wall { position: absolute; inset: 0; background: linear-gradient(170deg, #5E7F6E 0%, #8FAF9A 50%, #D9D2B8 100%); }
 .droid-search { position: absolute; left: 18px; right: 18px; bottom: 30px; height: 42px; border-radius: 21px; background: rgba(255,255,255,0.85); z-index: 2; }
