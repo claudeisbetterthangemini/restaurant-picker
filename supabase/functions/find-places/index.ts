@@ -1,6 +1,7 @@
 // find-places: the host's "Find places" button. Looks up open restaurants near
-// the table's ZIP code with Google Places (New), scores them against everyone's
-// preferences, and saves 3 to 8 matches on the table (more for smaller tables).
+// the table's ZIP code with Google Places (New), plus up to two searches for the
+// table's favorite cuisines, scores them against everyone's preferences, and
+// saves 3 to 8 matches on the table (more for smaller tables).
 //
 // Settings (Supabase > Edge Functions > Secrets):
 //   GOOGLE_PLACES_API_KEY  the Places API key. Until it's set, the function
@@ -68,21 +69,73 @@ async function googleSearch(key: string, fields: string, body: Record<string, un
   return (data.places ?? []) as Record<string, any>[];
 }
 
-async function searchGoogle(key: string, zip: string, mode: string, people: Person[]): Promise<Place[]> {
+// Up to two cuisines to search for on their own, so a table's favorites show
+// up even when Google's general "restaurants" list is short on them. Liked by
+// the most people first, never one anyone at the table skips, ties shuffled
+// so repeat searches try different favorites.
+export function favoriteSearches(people: Person[], max = 2): string[] {
+  const skipped = new Set(people.flatMap((p) => p.skip_cuisines));
+  const counts = new Map<string, number>();
+  for (const p of people) for (const c of p.favorite_cuisines) {
+    if (!skipped.has(c)) counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([c, n]) => ({ c, n, r: Math.random() }))
+    .sort((a, b) => b.n - a.n || a.r - b.r)
+    .slice(0, max)
+    .map((x) => x.c);
+}
+
+// deno-lint-ignore no-explicit-any
+function toPlace(p: Record<string, any>, center: LatLng, now: number): Place {
+  const close = p.currentOpeningHours?.nextCloseTime ? Date.parse(p.currentOpeningHours.nextCloseTime) : NaN;
+  const closesIn = Number.isFinite(close) ? Math.round((close - now) / 60000) : null;
+  return {
+    place_id: String(p.id),
+    name: String(p.displayName?.text ?? 'Restaurant'),
+    types: Array.isArray(p.types) ? p.types : [],
+    primary_type: p.primaryType ?? null,
+    price_level: p.priceLevel && p.priceLevel in PRICE ? PRICE[p.priceLevel] : null,
+    rating: typeof p.rating === 'number' ? p.rating : null,
+    rating_count: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
+    distance_m: p.location ? metersBetween(center, p.location) : null,
+    closes_in_min: closesIn != null && closesIn >= 0 && closesIn <= 24 * 60 ? closesIn : null,
+    serves_vegetarian: typeof p.servesVegetarianFood === 'boolean' ? p.servesVegetarianFood : null,
+    dine_in: typeof p.dineIn === 'boolean' ? p.dineIn : null,
+    takeout: typeof p.takeout === 'boolean' ? p.takeout : null,
+    maps_uri: p.googleMapsUri ?? null,
+    website_uri: p.websiteUri ?? null,
+    phone: p.nationalPhoneNumber ?? null,
+    address: p.formattedAddress ?? null,
+    lat: typeof p.location?.latitude === 'number' ? p.location.latitude : null,
+    lng: typeof p.location?.longitude === 'number' ? p.location.longitude : null,
+  };
+}
+
+async function searchGoogle(key: string, zip: string, mode: string, people: Person[], favorites: string[]): Promise<Place[]> {
   // 1. Where is the ZIP code?
   const spots = await googleSearch(key, 'places.location,places.types', { textQuery: `${zip}, USA`, pageSize: 1, regionCode: 'US' });
   const center = spots[0]?.location as LatLng | undefined;
   if (!center) throw new UserError("We couldn't find that ZIP code. Check it and try again.");
 
-  // 2. Open restaurants around it, as far out as the most relaxed person goes.
+  // 2. Open restaurants around it, as far out as the most relaxed person goes,
+  // plus a search for each of the table's top favorite cuisines.
   const radius = Math.max(...people.map((p) => RADIUS_M[p.distance ?? 'short_drive'] ?? 10000), 2000);
-  const raw = await googleSearch(key, PLACE_FIELDS, {
-    textQuery: mode === 'takeout' ? 'restaurants with takeout' : 'restaurants',
-    includedType: 'restaurant',
-    openNow: true,
-    pageSize: 20,
-    regionCode: 'US',
-    locationBias: { circle: { center, radius } },
+  const area = { regionCode: 'US', includedType: 'restaurant', openNow: true, locationBias: { circle: { center, radius } } };
+  const suffix = mode === 'takeout' ? 'restaurants with takeout' : 'restaurants';
+  const [general, ...extra] = await Promise.all([
+    googleSearch(key, PLACE_FIELDS, { ...area, textQuery: suffix, pageSize: 20 }),
+    // A favorites search that fails just leaves the general list.
+    ...favorites.map((c) => googleSearch(key, PLACE_FIELDS, { ...area, textQuery: `${c} ${suffix}`, pageSize: 10 })
+      .catch((e) => { console.error('Favorite search failed', c, e); return []; })),
+  ]);
+
+  const seen = new Set<string>();
+  const raw = [...general, ...extra.flat()].filter((p) => {
+    const id = String(p.id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
   });
 
   const now = Date.now();
@@ -90,30 +143,7 @@ async function searchGoogle(key: string, zip: string, mode: string, people: Pers
     .filter((p) => (p.businessStatus ?? 'OPERATIONAL') === 'OPERATIONAL')
     .filter((p) => p.currentOpeningHours?.openNow !== false)
     .filter((p) => (mode === 'takeout' ? p.takeout !== false : p.dineIn !== false))
-    .map((p): Place => {
-      const close = p.currentOpeningHours?.nextCloseTime ? Date.parse(p.currentOpeningHours.nextCloseTime) : NaN;
-      const closesIn = Number.isFinite(close) ? Math.round((close - now) / 60000) : null;
-      return {
-        place_id: String(p.id),
-        name: String(p.displayName?.text ?? 'Restaurant'),
-        types: Array.isArray(p.types) ? p.types : [],
-        primary_type: p.primaryType ?? null,
-        price_level: p.priceLevel && p.priceLevel in PRICE ? PRICE[p.priceLevel] : null,
-        rating: typeof p.rating === 'number' ? p.rating : null,
-        rating_count: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
-        distance_m: p.location ? metersBetween(center, p.location) : null,
-        closes_in_min: closesIn != null && closesIn >= 0 && closesIn <= 24 * 60 ? closesIn : null,
-        serves_vegetarian: typeof p.servesVegetarianFood === 'boolean' ? p.servesVegetarianFood : null,
-        dine_in: typeof p.dineIn === 'boolean' ? p.dineIn : null,
-        takeout: typeof p.takeout === 'boolean' ? p.takeout : null,
-        maps_uri: p.googleMapsUri ?? null,
-        website_uri: p.websiteUri ?? null,
-        phone: p.nationalPhoneNumber ?? null,
-        address: p.formattedAddress ?? null,
-        lat: typeof p.location?.latitude === 'number' ? p.location.latitude : null,
-        lng: typeof p.location?.longitude === 'number' ? p.location.longitude : null,
-      };
-    })
+    .map((p) => toPlace(p, center, now))
     // Leave out anywhere closing within 20 minutes, and anything absurdly far.
     .filter((p) => p.closes_in_min == null || p.closes_in_min > 20)
     .filter((p) => p.distance_m == null || p.distance_m <= 40000);
@@ -243,8 +273,11 @@ Deno.serve(async (req) => {
         return await fail("Restaurant search has hit today's limit. Try again tomorrow.");
       }
       // Logged before calling Google, so failed tries count toward the cap too.
-      await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: false, google_calls: 2, kind: 'table' });
-      places = await searchGoogle(key, zip, claimed.mode, people);
+      const favorites = favoriteSearches(people);
+      await admin.from('place_searches').insert({
+        table_id: tableId, user_id: user.id, sample: false, google_calls: 2 + favorites.length, kind: 'table',
+      });
+      places = await searchGoogle(key, zip, claimed.mode, people, favorites);
     } else {
       await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: true, google_calls: 0, kind: 'table' });
       places = SAMPLE_PLACES.filter((p) => (claimed.mode === 'takeout' ? p.takeout !== false : p.dine_in !== false));
