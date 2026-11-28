@@ -200,6 +200,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
         <button className="link-btn link-strong" onClick={onPlaces}>Places you know</button>
         <button className="link-btn link-strong" onClick={onMeals}>Your meals</button>
         <button className="link-btn link-strong" onClick={onEditPreferences}>Edit my preferences</button>
+        <a className="link-btn link-strong" href="/guide/">User guide</a>
         {isAdmin && onAdmin && <button className="link-btn link-strong" onClick={onAdmin}>Admin</button>}
         <button className="link-btn" onClick={onSignOut}>Sign out</button>
       </nav>

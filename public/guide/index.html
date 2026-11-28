@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Restaurant Picker: user guide</title>
+<meta name="description" content="How to use every part of Restaurant Picker once it's on your phone." />
+<meta name="theme-color" content="#0E5A47" />
+<meta name="color-scheme" content="only light" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+:root { --bg: #F2F4EF; --ink: #17211C; --muted: #4A564F; --green: #0E5A47; --green-dark: #093D30; --green-tint: #E3EFEA; --yellow: #F4C152; --line-soft: #D5DBD3; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+body { font-size: 18px; line-height: 1.5; }
+a { color: var(--green); }
+p { margin: 0; }
+.page { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px); display: flex; flex-direction: column; gap: 20px; }
+.back { align-self: flex-start; font-weight: 600; font-size: 16px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 48px; height: 48px; border-radius: 11px; }
+.brand-name { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 19px; }
+h1, h2 { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; margin: 0; line-height: 1.15; }
+h1.title { font-size: 36px; }
+.page > p:first-of-type { font-size: 19px; color: var(--muted); }
+section { background: #fff; border: 1px solid var(--line-soft); border-radius: 20px; padding: 20px 18px 22px; scroll-margin-top: 12px; }
+section h2 { font-size: 25px; display: flex; align-items: center; gap: 10px; }
+section h2::before { content: ""; flex: none; width: 10px; height: 26px; border-radius: 5px; background: var(--yellow); }
+section > h2 + * { margin-top: 12px; }
+.txt > * + * { margin-top: 12px; }
+ul, ol { margin: 0; padding-left: 24px; }
+li + li { margin-top: 6px; }
+strong { font-weight: 600; }
+li strong:first-child { color: var(--green); }
+.calm { background: var(--green); color: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.calm strong { color: var(--yellow); }
+.calm li strong { color: #fff; }
+.pics { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.pics img { width: 46%; max-width: 190px; height: auto; border: 7px solid #1C1C1E; border-radius: 24px; background: #1C1C1E; box-shadow: 0 6px 18px rgba(23, 33, 28, 0.16); }
+.pics img:only-child { width: 62%; }
+table { border-collapse: collapse; font-size: 17px; }
+th, td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--line-soft); }
+th { color: var(--green); font-weight: 600; }
+.foot { text-align: center; font-weight: 600; }
+.foot a { text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+@media (min-width: 640px) {
+  section { padding: 22px 24px 24px; }
+  section.withpics { display: grid; grid-template-columns: 1fr auto; column-gap: 26px; align-items: start; }
+  section.withpics > h2 { grid-column: 1 / -1; }
+  section.withpics .pics { margin-top: 12px; }
+  .pics img, .pics img:only-child { width: 170px; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+<a class="back" href="/">Back to Restaurant Picker</a>
+<header class="brand"><img src="/icons/icon-192.png" alt="" width="48" height="48" /><span class="brand-name">Restaurant Picker</span></header>
+<h1 class="title">User guide</h1>
+<p>How to use every part of Restaurant Picker once it’s on your phone. To install it, use the <a href="/setup/">setup guide</a> first.</p>
+<div class="calm">
+<p><strong>A round, start to finish</strong></p>
+<ol type="1">
+<li>One person starts a table and shares the code.</li>
+<li>Everyone else joins with the code or the link.</li>
+<li>The host types where you’re eating and taps <strong>Find places</strong>.</li>
+<li>Everyone picks from the same shortlist.</li>
+<li>The app shows the winner. Later, each person rates the meal.</li>
+</ol>
+</div>
+<p>The pictures in this guide use made-up people and places.</p>
+<section id="sign-in" class="level1 withpics">
+<h2>Sign in</h2><div class="txt">
+<ol type="1">
+<li>Open Restaurant Picker and type your email address.</li>
+<li>Check your email for a 6-digit code. It can take a minute, and it sometimes lands in spam.</li>
+<li>Type the code and tap <strong>Sign in</strong>.</li>
+</ol>
+<p>There’s no password. If the code doesn’t come, tap <strong>Send a new code</strong>. Each new email replaces the code before it, so use the newest one. Typed the wrong address? Tap <strong>Use a different email</strong>.</p>
+
+</div><div class="pics"><img src="img/signin.webp" alt="The sign-in screen asking for the 6-digit code" width="780" height="1078" loading="lazy" /></div></section>
+<section id="your-preferences" class="level1 withpics">
+<h2>Your preferences</h2><div class="txt">
+<p>The first time you sign in, the app asks what you like. Change it any time from <strong>Edit my preferences</strong> at the bottom of the home screen.</p>
+<ul>
+<li><strong>First name:</strong> shown to the others at your table.</li>
+<li><strong>Where you live:</strong> your country. The app guesses it from your phone; tap <strong>Change</strong> if it’s wrong.</li>
+<li><strong>Dietary needs:</strong> tick everything that applies. The app looks for places with enough options for you, not places that serve only that.</li>
+<li><strong>Severe allergy:</strong> tick this if one of your needs is a serious allergy. The table gets a reminder to check with the restaurant.</li>
+<li><strong>Favorite cuisines:</strong> as many as you like. These rank higher.</li>
+<li><strong>Cuisines I’d rather skip:</strong> these rank lower. Tap one again to take it off.</li>
+<li><strong>How picky:</strong> the pickier you are, the more your likes and skips count. Dietary needs always count in full.</li>
+<li><strong>Spice:</strong> a small nudge only. It never rules a place out.</li>
+<li><strong>Places you know or places you haven’t tried:</strong> whether you’d rather go somewhere familiar, somewhere new, or a mix.</li>
+<li><strong>How far you’ll go:</strong> walkable, a short drive, or anywhere.</li>
+<li><strong>I usually lean:</strong> healthy, comfort, or either.</li>
+<li><strong>Budget:</strong> one, two or three money signs.</li>
+</ul>
+<p>Tap <strong>Save preferences</strong> when you’re done.</p>
+
+</div><div class="pics"><img src="img/prefs.webp" alt="Preferences: first name, dietary needs and favorite cuisines" width="780" height="2256" loading="lazy" /> <img src="img/prefs2.webp" alt="Preferences: cuisines to skip, pickiness, spice, distance and budget" width="780" height="1940" loading="lazy" /></div></section>
+<section id="the-home-screen" class="level1 withpics">
+<h2>The home screen</h2><div class="txt">
+<p>Home is where every round starts. From top to bottom it can show:</p>
+<ul>
+<li><strong>Rate your meal:</strong> a card for each meal from the last 7 days that you haven’t rated. Tap <strong>Rate it now</strong>, or <strong>Delete this meal</strong> if you didn’t go.</li>
+<li><strong>A tag suggestion:</strong> now and then, a card asks whether to add a new quick tag to a meal you rated. Tap <strong>Add it</strong> or <strong>No thanks</strong>.</li>
+<li><strong>Back to this table:</strong> shown if a round you’re in is still open.</li>
+<li><strong>Start a table</strong> and <strong>Join a table.</strong></li>
+<li>Links to <strong>Places you know</strong>, <strong>Your meals</strong>, <strong>Edit my preferences</strong> and <strong>Sign out</strong>.</li>
+</ul>
+
+</div><div class="pics"><img src="img/home.webp" alt="The Home screen" width="780" height="2131" loading="lazy" /></div></section>
+<section id="start-a-table" class="level1 withpics">
+<h2>Start a table</h2><div class="txt">
+<p>The person who starts a table is the host. Only the host chooses the area and starts the search.</p>
+<ol type="1">
+<li>On Home, tap <strong>Start a table</strong>.</li>
+<li>Tap <strong>Share invite</strong> and send the link in a text or chat. Or read out the 4-letter table code.</li>
+<li>Watch the <strong>At the table</strong> list fill up as people join.</li>
+<li>Under <strong>Where are you eating?</strong>, type the ZIP code (or Postcode) of the area.</li>
+<li>Under <strong>Tonight is</strong>, choose <strong>Dine-in</strong> or <strong>Takeout</strong>.</li>
+<li>When everyone’s in, tap <strong>Find places</strong>. The button shows how many people it’s finding places for.</li>
+</ol>
+<p>The others see the area and choice as you set them, with a note that they’re waiting for you.</p>
+
+</div><div class="pics"><img src="img/lobby.webp" alt="A table with three people, waiting for the host to start the search" width="780" height="1630" loading="lazy" /></div></section>
+<section id="join-a-table" class="level1">
+<h2>Join a table</h2><div class="txt">
+<p>Do one of these:</p>
+<ul>
+<li>Tap the invite link someone sent you.</li>
+<li>On Home, type the 4-letter code under <strong>Join a table</strong> and tap <strong>Join</strong>.</li>
+</ul>
+<p>Then wait for the host to start the search. If you leave the app, <strong>Back to this table</strong> on Home brings you back.</p>
+</div></section>
+<section id="the-shortlist" class="level1 withpics">
+<h2>The shortlist</h2><div class="txt">
+<p>After the search, everyone sees the same shortlist. The more people at the table, the shorter it is:</p>
+<table>
+<thead>
+<tr class="header">
+<th>People at the table</th>
+<th>Places on the shortlist</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>5 or more</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>The places are shown in no particular order, so the first one isn’t the app’s favorite.</p>
+<p>Each card shows:</p>
+<ul>
+<li><strong>Name, with a Website or Map link.</strong></li>
+<li><strong>Cuisine, price and distance.</strong> It also says if the place closes within the next 90 minutes.</li>
+<li><strong>Google rating.</strong></li>
+<li><strong>Fit:</strong> how well the place suits each person: great, okay, or a stretch.</li>
+<li><strong>Ticks:</strong> reasons it made the list, such as a favorite cuisine, your budget, or good ratings from people at the table.</li>
+<li><strong>Dashes:</strong> things to know, such as dietary options nobody has confirmed yet, or a reminder that someone has a serious allergy.</li>
+<li><strong>Menu:</strong> a link to the menu if someone has added one.</li>
+</ul>
+
+</div><div class="pics"><img src="img/matches.webp" alt="The shortlist with picks made" width="780" height="2298" loading="lazy" /></div></section>
+<section id="make-your-picks" class="level1">
+<h2>Make your picks</h2><div class="txt">
+<p>How many picks you get depends on the table size:</p>
+<ul>
+<li><strong>2 or 3 people:</strong> 3 picks. A 1st pick is worth 3 points, a 2nd 2, a 3rd 1.</li>
+<li><strong>4 or more people:</strong> 2 picks. A 1st pick is worth 2 points, a 2nd 1.</li>
+<li><strong>Just you:</strong> tap <strong>Choose this place</strong> on the one you want, and you’re done.</li>
+</ul>
+<p>Tap your favorite first, then your next. Your 1st pick shows in gold, your 2nd in silver and your 3rd in bronze. To change your mind, tap a pick again. That pick and any after it are cleared.</p>
+<p>When everyone has picked, the place with the most points wins. A tie goes to the place that’s the better match overall.</p>
+</div></section>
+<section id="host-controls-during-picking" class="level1">
+<h2>Host controls during picking</h2><div class="txt">
+<ul>
+<li><strong>Decide with the picks so far:</strong> shows up once someone has picked and others haven’t. Use it when someone has wandered off. Their picks won’t count.</li>
+<li><strong>Search again:</strong> clears everyone’s picks and goes back to the table, so you can change the area or dine-in/takeout. The app asks before it does this.</li>
+</ul>
+<p>If the search seems stuck for a minute, the host sees <strong>Start the search again</strong>.</p>
+</div></section>
+<section id="the-decision" class="level1 withpics">
+<h2>The decision</h2><div class="txt">
+<p>The screen turns green and shows the winner. Below it:</p>
+<ul>
+<li><strong>How everyone picked:</strong> each person’s picks and the points for each place.</li>
+<li><strong>A reminder to check with the restaurant,</strong> if someone has a serious allergy.</li>
+<li><strong>Remind me to rate it:</strong> see the next section.</li>
+<li><strong>Buttons:</strong> <strong>Get directions</strong>, <strong>Menu</strong>, <strong>Website</strong>, and <strong>Call to order</strong> for takeout when the place has a phone number.</li>
+</ul>
+
+</div><div class="pics"><img src="img/decision.webp" alt="The decision screen showing the winner and how everyone picked" width="780" height="1286" loading="lazy" /></div></section>
+<section id="the-rate-it-reminder" class="level1 withpics">
+<h2>The rate-it reminder</h2><div class="txt">
+<p>On the decision screen, choose when you’d like a nudge to rate the meal: in 1 hour, 1½ hours, 2 hours, or no reminder. Dine-in starts at 1½ hours and takeout at 1 hour.</p>
+<p>The reminder comes as a notification on your phone. The first time, your phone asks whether Restaurant Picker may send notifications. Tap <strong>Allow</strong>. Tap <strong>Send a test</strong> to check it works.</p>
+<p>If the app wasn’t opened from your Home Screen, it asks you to add it there first. If notifications are blocked, it tells you how to turn them back on.</p>
+<p>Already eaten? Tap <strong>Done eating already? Rate it now</strong>.</p>
+
+</div><div class="pics"><img src="img/remind.webp" alt="Choosing when to be reminded to rate the meal" width="780" height="1412" loading="lazy" /></div></section>
+<section id="rate-your-meal" class="level1 withpics">
+<h2>Rate your meal</h2><div class="txt">
+<p>Open it from the reminder, from the <strong>Rate your meal</strong> card on Home, or from <strong>Your meals</strong>.</p>
+<ul>
+<li><strong>The food:</strong> 1 to 5. This is the only question you have to answer.</li>
+<li><strong>The experience:</strong> 1 to 5. For dine-in that’s service, wait and atmosphere. For takeout it’s ordering, timing and packaging.</li>
+<li><strong>What did you order?</strong> Type each dish. As you type, the app suggests dishes others have entered, so pick one if it matches, or tap <strong>Add “…” as a new dish</strong>. Rate each dish.</li>
+<li><strong>Would you go again?</strong> (or <strong>order again</strong> for takeout): Yes, Sometimes, or Never.</li>
+<li><strong>Quick tags:</strong> tap any that fit, like “Good gluten-free options” or “Long wait for a table”. They help rank this place for everyone.</li>
+<li><strong>Were the options good ones?</strong> About the shortlist you were shown, not the meal.</li>
+<li><strong>Anything to remember?</strong> A private note. No one else sees it.</li>
+</ul>
+<p>Tap <strong>Save feedback</strong>. You can change your rating later.</p>
+
+</div><div class="pics"><img src="img/feedback.webp" alt="Rating a meal: food, experience and dishes" width="780" height="1826" loading="lazy" /> <img src="img/feedback2.webp" alt="Rating a meal: quick tags, the shortlist question and a private note" width="780" height="2032" loading="lazy" /></div></section>
+<section id="your-meals" class="level1 withpics">
+<h2>Your meals</h2><div class="txt">
+<p><strong>Your meals</strong> on Home lists every place your tables chose, marked <strong>Rated</strong> or <strong>Not rated</strong>.</p>
+<ul>
+<li>Tap <strong>Rate it</strong> or <strong>Change my rating</strong>.</li>
+<li>Tap <strong>Delete this meal</strong> to take it out of your history, for example if you didn’t go. Your rating goes too, and this can’t be undone. The app asks first. The place stays in Places you know.</li>
+</ul>
+
+</div><div class="pics"><img src="img/meals.webp" alt="Your meals, with one meal about to be deleted" width="780" height="1504" loading="lazy" /></div></section>
+<section id="places-you-know" class="level1 withpics">
+<h2>Places you know</h2><div class="txt">
+<p>Use <strong>Places you know</strong> on Home to tell the app about places you’ve already been, so it can learn your taste before your first round.</p>
+<ol type="1">
+<li>Under <strong>Your areas</strong>, add up to 5 ZIP codes (or Postcodes) you eat in. Tap × to remove one.</li>
+<li><strong>All nearby</strong> lists restaurants in those areas. Or search by name or cuisine under <strong>Find a restaurant in these areas</strong>.</li>
+<li>Tap <strong>Tried it</strong> on places you’ve been, then rate the food.</li>
+<li><strong>Tried</strong> shows only the places you’ve marked.</li>
+</ol>
+<p>Tap <strong>Dishes, dietary options and more</strong> to open a place’s page. There you can say whether you had it dine-in or takeout, rate the food and experience, list dishes you’ve had, confirm dietary options, and add a menu link. Tap <strong>Save</strong>.</p>
+
+</div><div class="pics"><img src="img/places.webp" alt="Places you know, with two areas and places marked as tried" width="780" height="2178" loading="lazy" /> <img src="img/place.webp" alt="A place page with ratings, dietary options and a menu link" width="780" height="2202" loading="lazy" /></div></section>
+<section id="dietary-options-and-menu-links" class="level1 withpics">
+<h2>Dietary options and menu links</h2><div class="txt">
+<p>Many places don’t publish which dietary options they have. When a card says some options aren’t confirmed, you can help:</p>
+<ol type="1">
+<li>On the card, tap <strong>Know this place?</strong></li>
+<li>Tap only the options you’ve seen there yourself.</li>
+<li>Tap <strong>Save</strong>. Your table and picks stay as they are.</li>
+</ol>
+<p>A number next to an option shows how many others have confirmed it. Places with confirmed options rank higher for the people who need them.</p>
+<p>No menu link on a card? Tap <strong>Add menu link</strong> and paste one. It’s saved for everyone, at every table, from then on.</p>
+
+</div><div class="pics"><img src="img/know.webp" alt="Confirming the dietary options a place has" width="780" height="1050" loading="lazy" /></div></section>
+<section id="how-the-app-learns" class="level1">
+<h2>How the app learns</h2><div class="txt">
+<ul>
+<li><strong>Your food ratings</strong> move a place up or down for you next time.</li>
+<li><strong>Places you know or haven’t tried:</strong> your preference decides whether having been somewhere counts for or against it.</li>
+<li><strong>Confirmed dietary options</strong> raise a place for the people who need them.</li>
+<li><strong>Quick tags and dish ratings</strong> help everyone who eats there later. Dishes others rated well show up as tips.</li>
+<li><strong>Private notes</strong> may be anonymized and used to make new quick tags. You may later be asked whether to add one of those tags to a meal you rated.</li>
+</ul>
+</div></section>
+<section id="eating-alone" class="level1 withpics">
+<h2>Eating alone</h2><div class="txt">
+<p>Start a table and don’t invite anyone. You get 8 places and choose one with a single tap.</p>
+
+</div><div class="pics"><img src="img/solo.webp" alt="Eating alone: eight matches and a single tap to choose" width="780" height="1094" loading="lazy" /></div></section>
+<section id="using-it-outside-the-us" class="level1 withpics">
+<h2>Using it outside the US</h2><div class="txt">
+<ul>
+<li>Your country comes from your phone. Change it in your preferences.</li>
+<li>Outside the US, the app asks for a Postcode instead of a ZIP code.</li>
+<li>Distances are in kilometres in most countries and miles in the US and UK. Prices use your local money sign.</li>
+<li>The host sets the table’s country. Tap <strong>Change</strong> under the area box if the table is eating somewhere else.</li>
+</ul>
+
+</div><div class="pics"><img src="img/lobby-uk.webp" alt="A table in the United Kingdom, asking for a Postcode" width="780" height="854" loading="lazy" /></div></section>
+<section id="who-sees-what" class="level1">
+<h2>Who sees what</h2><div class="txt">
+<ul>
+<li><strong>The others at your table</strong> see your first name and your picks.</li>
+<li><strong>Your dietary needs</strong> shape the shortlist but aren’t shown with your name. A serious allergy shows only as “someone at the table”.</li>
+<li><strong>Your private notes</strong> are seen by no one else.</li>
+<li><strong>Shared with everyone, without your name:</strong> quick tags, dish names and ratings, dietary confirmations and menu links.</li>
+</ul>
+</div></section>
+<section id="if-something-goes-wrong" class="level1">
+<h2>If something goes wrong</h2><div class="txt">
+<p><strong>The code email didn’t come.</strong> Check spam, wait a minute, then tap <strong>Send a new code</strong>. If the app says to try again in an hour, too many codes were asked for in a short time.</p>
+<p><strong>“Restaurant search has hit today’s limit.”</strong> Searches are capped each day. Try again tomorrow.</p>
+<p><strong>“Nothing open nearby right now.”</strong> Try a different ZIP code or Postcode, or switch between dine-in and takeout.</p>
+<p><strong>No reminder came.</strong> Make sure Restaurant Picker is on your Home Screen and notifications are allowed for it. Tap <strong>Send a test</strong> on the decision screen.</p>
+<p><strong>I’m stuck on a screen.</strong> On Android, the Back button steps back inside the app. On iPhone, use the <strong>Back</strong> link at the top.</p>
+</div></section>
+
+<p class="foot"><a href="/">Back to Restaurant Picker</a></p>
+</main>
+</body>
+</html>

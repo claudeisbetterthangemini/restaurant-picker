@@ -170,6 +170,7 @@ fieldset.section > legend { margin-bottom: 10px; }
   gap: 4px;
 }
 .footer-links .link-btn { text-align: center; }
+.footer-links a.link-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .soon-link { min-height: 44px; display: flex; align-items: center; font-size: 15px; color: var(--muted); }
 
 .install-hint {
