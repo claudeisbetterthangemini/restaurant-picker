@@ -1,35 +1,24 @@
 import { supabase } from './supabase';
 import type { Mode } from './tables';
+import { BUILT_IN_TAGS, tagGroups, type CustomTag, type Tag, type TagGroup } from '../supabase/functions/_shared/tagList';
 
-export type Tag = { id: string; label: string };
-export type TagGroup = { title: string; tags: Tag[] };
+export type { Tag, TagGroup, CustomTag };
+export const TAGS: Record<Mode, TagGroup[]> = BUILT_IN_TAGS;
+export { tagGroups };
 
-const tag = (label: string): Tag => ({
-  id: label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
-  label,
-});
-
-const FOOD = [
-  'Good gluten-free options', 'Good dairy-free options', 'Vegetarian-friendly', 'Vegan-friendly',
-  'Big portions', 'Small portions', 'Properly spicy', 'Plenty of mild dishes', 'Healthy options',
-  'Fresh ingredients', 'Good sides', 'Great desserts', 'Greasy', 'Too salty', 'Bland', 'Inconsistent',
-].map(tag);
-const PRACTICAL = ['Good value', 'Pricey', 'Easy parking', 'Hard to park'].map(tag);
-
-export const TAGS: Record<Mode, TagGroup[]> = {
-  dine_in: [
-    { title: 'Food', tags: FOOD },
-    { title: 'Service', tags: ['Fast service', 'Slow service', 'Friendly staff', 'Long wait for a table', 'Book ahead'].map(tag) },
-    { title: 'Atmosphere', tags: ['Quiet', 'Loud', 'Good for groups', 'Good for kids', 'Cozy', 'Clean', 'Dirty', 'Outdoor seating'].map(tag) },
-    { title: 'Practical', tags: PRACTICAL },
-  ],
-  takeout: [
-    { title: 'Food', tags: FOOD },
-    { title: 'Order and pickup', tags: ['Order was correct', 'Missing items', 'Ready on time', 'Long wait at pickup', 'Easy to order'].map(tag) },
-    { title: 'Packaging', tags: ['Travels well', 'Arrived soggy', 'Still hot at home', 'Sturdy packaging'].map(tag) },
-    { title: 'Practical', tags: PRACTICAL },
-  ],
-};
+// Tags approved from the monthly tag job. Fetched once per app load.
+let customCache: Promise<CustomTag[]> | null = null;
+export function customTags(): Promise<CustomTag[]> {
+  if (!customCache) {
+    customCache = Promise.resolve(supabase.from('custom_tags').select('tag_id, label, grp, modes'))
+      .then(({ data, error }) => {
+        if (error) { customCache = null; return []; }
+        return (data ?? []) as CustomTag[];
+      })
+      .catch(() => { customCache = null; return []; });
+  }
+  return customCache;
+}
 
 export type Dish = { id: number; name: string; ratings: number; people?: number };
 export type DishEntry = { name: string; rating: number | null };

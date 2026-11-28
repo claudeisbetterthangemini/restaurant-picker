@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  matchDishes, myFeedback, placeDishes, sameDish, saveFeedback, TAGS,
+  matchDishes, myFeedback, placeDishes, sameDish, saveFeedback, customTags, tagGroups, type CustomTag,
   type Dish, type DishEntry, type Feedback as FeedbackRow,
 } from '../feedback';
 import { listNames, loadTable, numberWord, type Member, type TableRow } from '../tables';
@@ -121,6 +121,8 @@ export default function Feedback({ tableId, userId, onDone }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error' | 'saved'>('loading');
   const [dishes, setDishes] = useState<Dish[]>([]);
+  const [custom, setCustom] = useState<CustomTag[]>([]);
+  useEffect(() => { customTags().then(setCustom); }, []);
   const [hadFeedback, setHadFeedback] = useState(false);
 
   const [food, setFood] = useState<number | null>(null);
@@ -193,7 +195,7 @@ export default function Feedback({ tableId, userId, onDone }: Props) {
   const others = members.filter((m) => m.user_id !== userId).map((m) => m.display_name);
   const header = `${takeout ? 'Takeout' : 'Dine-in'}${others.length ? ` with ${listNames(others)}` : ''}`;
   const optionCount = table.matches?.length ?? 3;
-  const groups = TAGS[table.mode];
+  const groups = tagGroups(table.mode, custom);
 
   const toggleTag = (id: string) => setTags((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   const setDish = (i: number, e: DishEntry) => setOrdered((list) => list.map((d, j) => (j === i ? e : d)));

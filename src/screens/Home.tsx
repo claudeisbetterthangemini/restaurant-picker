@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { cleanCode, createTable, joinTable, openTableFor, type TableRow } from '../tables';
-import { mealsToRate, type MealToRate } from '../feedback';
+import { customTags, mealsToRate, TAGS, type MealToRate } from '../feedback';
+import { answerTagSuggestion, myTagSuggestions, type TagSuggestion } from '../admin';
 
 type Props = {
   userId: string;
@@ -11,6 +12,8 @@ type Props = {
   onEditPreferences: () => void;
   onPlaces: () => void;
   onSignOut: () => void;
+  isAdmin?: boolean;
+  onAdmin?: () => void;
 };
 
 const STATUS_TEXT: Record<TableRow['status'], string> = {
@@ -29,13 +32,49 @@ function whenText(iso: string) {
   return d.toLocaleDateString('en-US', { weekday: 'long' });
 }
 
-export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onSignOut }: Props) {
+// Tag ids to the words people see, built-in and approved ones.
+async function tagLabels() {
+  const labels = new Map<string, string>();
+  for (const groups of Object.values(TAGS)) for (const g of groups) for (const t of g.tags) labels.set(t.id, t.label);
+  for (const c of await customTags()) labels.set(c.tag_id, c.label);
+  return labels;
+}
+
+function TagAsk({ s, label, onDone }: { s: TagSuggestion; label: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function answer(add: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      await answerTagSuggestion(s, add);
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card stack-14" aria-label="Add a tag to your meal">
+      <p className="card-title card-title-sm">Add “{label}” to your {s.mode === 'takeout' ? 'takeout' : 'meal'} at {s.place_name ?? 'that place'}?</p>
+      <p className="muted small">Your note sounded like it. Tags help everyone’s future picks.</p>
+      <div className="row-8">
+        <button className="btn btn-outline grow" onClick={() => answer(false)} disabled={busy}>No thanks</button>
+        <button className="btn btn-primary grow" onClick={() => answer(true)} disabled={busy}>Add it</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onSignOut, isAdmin, onAdmin }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'start' | 'join' | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(joinError ?? null);
   const [open, setOpen] = useState<TableRow | null>(null);
   const [toRate, setToRate] = useState<MealToRate[]>([]);
+  const [asks, setAsks] = useState<{ s: TagSuggestion; label: string }[]>([]);
 
   useEffect(() => { if (joinError) setError(joinError); }, [joinError]);
 
@@ -43,6 +82,10 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
     let live = true;
     openTableFor(userId).then((t) => { if (live) setOpen(t); }).catch(() => {});
     mealsToRate().then((m) => { if (live) setToRate(m); }).catch(() => {});
+    Promise.all([myTagSuggestions(), tagLabels()]).then(([list, labels]) => {
+      if (!live) return;
+      setAsks(list.filter((x) => labels.has(x.tag_id)).slice(0, 2).map((x) => ({ s: x, label: labels.get(x.tag_id)! })));
+    }).catch(() => {});
     return () => { live = false; };
   }, [userId]);
 
@@ -91,6 +134,15 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
           </div>
           <button className="btn btn-primary" onClick={() => onRate(m.table_id)}>Rate it now</button>
         </section>
+      ))}
+
+      {asks.map((a) => (
+        <TagAsk
+          key={`${a.s.feedback_id}-${a.s.tag_id}`}
+          s={a.s}
+          label={a.label}
+          onDone={() => setAsks((list) => list.filter((x) => x !== a))}
+        />
       ))}
 
       {open && (
@@ -144,6 +196,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
       <nav className="footer-links" aria-label="More">
         <button className="link-btn link-strong" onClick={onPlaces}>Places you know</button>
         <button className="link-btn link-strong" onClick={onEditPreferences}>Edit my preferences</button>
+        {isAdmin && onAdmin && <button className="link-btn link-strong" onClick={onAdmin}>Admin</button>}
         <button className="link-btn" onClick={onSignOut}>Sign out</button>
       </nav>
     </main>

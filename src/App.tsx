@@ -8,12 +8,14 @@ import TableScreen from './screens/Table';
 import Feedback from './screens/Feedback';
 import Places from './screens/Places';
 import PlaceDetail from './screens/PlaceDetail';
+import Admin from './screens/Admin';
+import { isAdmin as checkAdmin } from './admin';
 import type { PlaceItem } from './places';
 import { forgetThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 
-type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place';
+type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place' | 'admin';
 
 // A join link (/?t=CODE) is remembered before anything else runs, so it
 // survives signing in and setting preferences.
@@ -32,6 +34,16 @@ function takeRateFromUrl(): string | null {
 }
 const startRate = takeRateFromUrl();
 
+// An alert from the daily check opens /?admin=1.
+function takeAdminFromUrl() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('admin')) return false;
+  url.searchParams.delete('admin');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  return true;
+}
+const startAdmin = takeAdminFromUrl();
+
 const TABLE_KEY = 'current-table';
 function savedTable() {
   try { return localStorage.getItem(TABLE_KEY); } catch { return null; }
@@ -44,7 +56,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [tableId, setTableId] = useState<string | null>(() => savedTable());
-  const [view, setView] = useState<View>(() => (startRate ? 'rate' : savedTable() ? 'table' : 'home'));
+  const [view, setView] = useState<View>(() => (startRate ? 'rate' : startAdmin ? 'admin' : savedTable() ? 'table' : 'home'));
+  const [admin, setAdmin] = useState(false);
   const [rateId, setRateId] = useState<string | null>(startRate);
   const [place, setPlace] = useState<PlaceItem | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -67,8 +80,10 @@ export default function App() {
     const onMessage = (e: MessageEvent) => {
       const d = e.data as { type?: string; url?: string } | null;
       if (d?.type !== 'open' || typeof d.url !== 'string') return;
-      const id = new URL(d.url, window.location.origin).searchParams.get('rate');
+      const params = new URL(d.url, window.location.origin).searchParams;
+      const id = params.get('rate');
       if (id && UUID.test(id)) openRate(id);
+      else if (params.has('admin')) { setView('admin'); window.scrollTo(0, 0); }
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
@@ -91,6 +106,11 @@ export default function App() {
   }, [userId, loadProfile]);
 
   const ready = Boolean(userId && profile?.preferences_saved_at);
+
+  useEffect(() => {
+    setAdmin(false);
+    if (userId) checkAdmin().then(setAdmin).catch(() => {});
+  }, [userId]);
 
   // Join the table from a shared link once the person is signed in and set up.
   useEffect(() => {
@@ -164,6 +184,10 @@ export default function App() {
     );
   }
 
+  if (view === 'admin' && admin) {
+    return <Admin onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
+  }
+
   if (view === 'place' && place) {
     return (
       <PlaceDetail
@@ -209,6 +233,8 @@ export default function App() {
         onRate={openRate}
         onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
         onPlaces={() => { setView('places'); window.scrollTo(0, 0); }}
+        isAdmin={admin}
+        onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
         onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
       />
       <InstallHint />

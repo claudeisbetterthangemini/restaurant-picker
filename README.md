@@ -8,7 +8,7 @@ The name is a placeholder. To rename the app, change `app.config.json` (name, sh
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
 - Supabase for the database and sign-in with an emailed one-time code
-- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-a6fvp4`; switch it back to `main` in Vercel's Environments settings once this work is merged.
+- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-6kf837`; switch it back to `main` in Vercel's Environments settings once this work is merged.
 
 ## Settings
 
@@ -52,7 +52,7 @@ When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in 
 - [x] Stage 2: tables, matches and picks
 - [x] Stage 3: after the meal
 - [x] Stage 4: places you know
-- [ ] Stage 5: admin tools
+- [x] Stage 5: admin tools
 - [ ] Stage 6: first round of users
 
 ## Places you know
@@ -60,3 +60,18 @@ When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in 
 Home > Places you know. Add up to five ZIP codes, then mark the places you've tried and rate the food from 1 to 5. Tapping Dishes, dietary options and more opens the place screen: how you've had it, food and experience ratings, the dishes you've had (from the shared list), which dietary options it has enough of (only what you've seen yourself), good-to-know tags and a link to the menu. Meals rated after a table count as tried too.
 
 Your ratings shape your own matches: places you rated well rank higher, more so if you prefer places you know, and places you rated low drop. Dietary options someone confirmed show on the matches as "Alice confirmed gluten-free options", with names only for people at the table. From the matches screen anyone can tap Know this place? to confirm options, or add a menu link, which is shared at every table from then on.
+
+## Admin tools
+
+Home > Admin, shown only to people listed in the `app_admins` table (add someone with `insert into public.app_admins (user_id) values ('<their account id>')`). It has three parts.
+
+- New tag suggestions: once a month (the 1st, about 9 am New York time) the edge function `supabase/functions/admin-jobs` reads the notes nobody has read yet, takes out names, emails, phone numbers and links, and sends them to Claude in one batch without account ids, places or dates. Claude matches notes to existing quick tags (the person is then asked on Home whether to add that tag to their meal) and groups new ideas. Mentions carry over between months, and an idea reaches the approval screen once 3 different people have mentioned it. Approved tags join the feedback form in their group; rejected ones aren't suggested again. "Run the tag job now" reads this month's notes so far.
+- Were the options good ones: the monthly yes, mixed and no answers from the feedback form, leaving out tables that used sample places.
+- Daily check: every morning the database calls the same function, which looks for failed jobs, late reminders, failing searches, missing keys, database size and the end of Google's free trial (February 26, 2027), and sends the admins a phone notification (and an email, once `SMTP_USER` and `SMTP_PASSWORD` are set) when something is wrong. Vercel also calls `/api/keepalive` once a day (see `crons` in `vercel.json`), so the free Supabase project gets traffic even if the database schedule stops.
+
+Settings, in Supabase > Edge Functions > Secrets:
+
+- `ANTHROPIC_API_KEY`: a Claude API key, for the tag job. Without it the job is skipped and the admin page says so. A month of notes costs a few cents (about $4 per million input tokens and $20 per million output tokens), and each run reads at most 200 notes.
+
+The shared quick tag list lives in `supabase/functions/_shared/tagList.ts`, used by both the app and the tag job.
+
