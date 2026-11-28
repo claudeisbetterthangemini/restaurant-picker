@@ -1,6 +1,6 @@
 // Minimal service worker: lets the app install and open offline to its last
 // version. Pages are fetched fresh when online; built assets are cached.
-const CACHE = 'app-v2';
+const CACHE = 'app-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
@@ -23,8 +23,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
+          // Only the app's own page is kept for offline use, so opening
+          // the setup guide never replaces it.
+          if (url.pathname === '/' && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('/', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/'))

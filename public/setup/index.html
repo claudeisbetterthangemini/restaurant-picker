@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Restaurant Picker: setup guide</title>
+<meta name="description" content="How to put Restaurant Picker on your iPhone, one picture at a time." />
+<meta name="theme-color" content="#0E5A47" />
+<!-- These make "Add to Home Screen" from this page save the app itself. -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Picker" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<script>
+  // Opened from the Home Screen icon: go straight to the app.
+  (function () {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) window.location.replace('/');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #F2F4EF;
+  --ink: #17211C;
+  --muted: #4A564F;
+  --green: #0E5A47;
+  --green-dark: #093D30;
+  --green-tint: #E3EFEA;
+  --yellow: #F4C152;
+  --tap: #E8590C;
+  --line: #C3CBC2;
+  --line-soft: #D5DBD3;
+  --white: #FFFFFF;
+  --ios-blue: #007AFF;
+  --ios-gray: #8E8E93;
+  --ios-fill: #E9E9EE;
+  --display: 'Space Grotesk', system-ui, sans-serif;
+  --body: Inter, system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); -webkit-text-size-adjust: 100%; }
+body { font-size: 20px; line-height: 1.5; }
+p { margin: 0; }
+a { color: var(--green); }
+.page { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 48px); display: flex; flex-direction: column; gap: 28px; }
+
+/* Header */
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand img { width: 64px; height: 64px; border-radius: 15px; }
+.brand-name { font-family: var(--display); font-weight: 700; font-size: 22px; }
+h1 { font-family: var(--display); font-size: 36px; line-height: 1.12; margin: 0; }
+h2 { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 0; }
+h3 { font-family: var(--display); font-size: 25px; line-height: 1.2; margin: 0; }
+.lead { font-size: 21px; color: var(--muted); }
+
+.calm { background: var(--green); color: var(--white); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.calm strong { color: var(--yellow); }
+.calm ul { margin: 0; padding-left: 24px; }
+.calm li + li { margin-top: 6px; }
+
+.need { background: var(--white); border: 1px solid var(--line-soft); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.need ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.need li { display: flex; gap: 12px; align-items: center; }
+.need .tick { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--green-tint); color: var(--green); display: grid; place-items: center; font-weight: 700; }
+
+.banner { border-radius: 16px; padding: 18px 20px; font-size: 19px; display: none; flex-direction: column; gap: 8px; }
+.banner.show { display: flex; }
+.banner-warn { background: #FFF1E6; border: 2px solid var(--tap); }
+.banner-info { background: var(--green-tint); border: 2px solid var(--green); }
+
+/* Parts and steps */
+.part { display: flex; flex-direction: column; gap: 20px; }
+.part-head { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 3px solid var(--line-soft); }
+.part-label { font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+
+.step { background: var(--white); border: 1px solid var(--line-soft); border-radius: 24px; padding: 22px 20px 26px; display: flex; flex-direction: column; gap: 16px; break-inside: avoid; }
+.step-top { display: flex; gap: 14px; align-items: flex-start; }
+.num { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--yellow); color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 28px; display: grid; place-items: center; }
+.step-top h3 { padding-top: 10px; }
+.say { font-size: 20px; }
+.tip { font-size: 18px; background: var(--bg); border-radius: 14px; padding: 14px 16px; color: var(--ink); }
+.tip b { color: var(--green); }
+.done { display: flex; gap: 10px; align-items: center; font-size: 18px; color: var(--green); font-weight: 600; }
+.done::before { content: "✓"; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: white; display: grid; place-items: center; font-size: 17px; }
+
+.finish { background: var(--yellow); border-radius: 24px; padding: 24px 22px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.finish h2 { font-size: 30px; }
+
+.btn-open { display: block; text-align: center; text-decoration: none; background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 21px; padding: 18px; border-radius: 16px; }
+
+/* Troubles */
+.trouble { display: flex; flex-direction: column; gap: 12px; }
+.q { background: var(--white); border: 1px solid var(--line-soft); border-radius: 18px; padding: 0; }
+.q summary { list-style: none; cursor: pointer; padding: 18px 20px; font-weight: 700; font-size: 20px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.q summary::-webkit-details-marker { display: none; }
+.q summary::after { content: "+"; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--green-tint); color: var(--green); display: grid; place-items: center; font-size: 24px; font-weight: 600; }
+.q[open] summary::after { content: "–"; }
+.q .a { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.q ol { margin: 0; padding-left: 26px; }
+.q li + li { margin-top: 6px; }
+.foot { font-size: 17px; color: var(--muted); text-align: center; }
+
+/* ===== Drawn iPhone pictures ===== */
+.pic { display: flex; justify-content: center; padding: 4px 0; }
+.phone { position: relative; width: 290px; height: 590px; border-radius: 46px; background: #1C1C1E; padding: 11px; box-shadow: 0 10px 30px rgba(23, 33, 28, 0.18); flex: none; }
+.phone-short { height: 420px; }
+.scr { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: var(--bg); font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.3; color: #000; }
+.island { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 84px; height: 24px; border-radius: 14px; background: #000; z-index: 5; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 42px; display: flex; justify-content: space-between; align-items: center; padding: 6px 24px 0 30px; font-weight: 600; font-size: 13px; z-index: 4; }
+.status .bars { letter-spacing: -1px; font-size: 11px; }
+.dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.28); z-index: 6; }
+
+/* Tap marker */
+.tap { position: absolute; z-index: 20; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 5px solid var(--tap); box-shadow: 0 0 0 4px rgba(255,255,255,0.9), 0 0 0 9px rgba(232, 89, 12, 0.25); animation: pulse 1.6s ease-in-out infinite; pointer-events: none; }
+.tap-wide { width: auto; height: auto; margin: 0; border-radius: 14px; animation: none; }
+.tap-label { position: absolute; z-index: 21; background: var(--tap); color: white; font-family: var(--body); font-weight: 700; font-size: 15px; padding: 5px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .tap { animation: none; } }
+
+/* Safari page and bottom bar */
+.web { position: absolute; top: 42px; left: 0; right: 0; bottom: 0; background: var(--bg); padding: 14px 16px; font-family: var(--body); }
+.web .w-brand { display: flex; gap: 8px; align-items: center; font-family: var(--display); font-weight: 700; font-size: 13px; }
+.web .w-brand img { width: 26px; height: 26px; border-radius: 6px; }
+.web .w-h { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.15; margin: 12px 0 6px; }
+.web .w-bar { height: 9px; border-radius: 5px; background: #D8DDD5; margin: 7px 0; }
+.web .w-card { background: white; border-radius: 12px; height: 110px; margin-top: 12px; border: 1px solid var(--line-soft); }
+.web .w-green { background: var(--green); border-radius: 12px; height: 70px; margin-top: 12px; }
+.sbar { position: absolute; left: 10px; right: 10px; bottom: 22px; height: 48px; display: flex; gap: 8px; align-items: center; z-index: 8; }
+.sbar .circ { flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.92); box-shadow: 0 2px 10px rgba(0,0,0,0.12); display: grid; place-items: center; font-size: 22px; color: #111; font-weight: 600; }
+.sbar .addr { flex: 1; height: 44px; border-radius: 22px; background: rgba(255,255,255,0.92); box-shadow: 0 2px 10px rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; color: #111; padding: 0 10px; overflow: hidden; white-space: nowrap; }
+.sbar .dots { letter-spacing: 1px; font-size: 18px; line-height: 1; padding-bottom: 8px; }
+.homebar { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 104px; height: 5px; border-radius: 3px; background: #000; z-index: 9; }
+
+/* Menus and sheets */
+.menu { position: absolute; right: 10px; bottom: 80px; width: 200px; background: rgba(250,250,252,0.98); border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,0.25); z-index: 10; padding: 6px 0; }
+.mrow { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; font-size: 15px; }
+.mrow + .mrow { border-top: 1px solid #E2E2E7; }
+.ph { height: 10px; border-radius: 5px; background: #DADADF; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 70px; background: #F2F2F7; border-radius: 18px 18px 0 0; z-index: 10; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.sheet-head { display: flex; gap: 10px; align-items: center; background: white; border-radius: 12px; padding: 10px; }
+.sheet-head img { width: 38px; height: 38px; border-radius: 9px; }
+.sheet-head .t1 { font-weight: 600; font-size: 14px; }
+.sheet-head .t2 { font-size: 11px; color: var(--ios-gray); }
+.circles { display: flex; gap: 12px; justify-content: space-between; padding: 0 4px; }
+.circles span { width: 50px; height: 50px; border-radius: 50%; background: #D9D9DE; }
+.list { background: white; border-radius: 12px; overflow: hidden; }
+.lrow { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; font-size: 15px; }
+.lrow + .lrow { border-top: 1px solid #E5E5EA; }
+.icon-box { width: 22px; height: 22px; border: 2px solid #111; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 15px; line-height: 1; }
+
+/* Add to Home Screen dialog */
+.navbar { position: absolute; top: 42px; left: 0; right: 0; height: 46px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 16px; z-index: 3; }
+.navbar .blue { color: var(--ios-blue); }
+.navbar .bold { font-weight: 600; }
+.dialog-body { position: absolute; top: 96px; left: 12px; right: 12px; display: flex; flex-direction: column; gap: 14px; }
+.dialog-card { background: white; border-radius: 12px; padding: 12px; display: flex; gap: 12px; align-items: center; }
+.dialog-card img { width: 58px; height: 58px; border-radius: 13px; }
+.dialog-card .field { font-size: 16px; border-bottom: 1px solid #E5E5EA; padding-bottom: 6px; }
+.dialog-card .url { font-size: 11px; color: var(--ios-gray); margin-top: 6px; }
+.toggle { width: 46px; height: 28px; border-radius: 14px; background: #34C759; position: relative; flex: none; }
+.toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+
+/* Home Screen */
+.wall { position: absolute; inset: 0; background: linear-gradient(160deg, #7FA6C9 0%, #A5B9D6 45%, #D7C2C9 100%); }
+.grid { position: absolute; top: 58px; left: 16px; right: 16px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 18px; column-gap: 12px; z-index: 2; }
+.app { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.app i { display: block; width: 52px; height: 52px; border-radius: 13px; background: rgba(255,255,255,0.45); }
+.app b { display: block; width: 34px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.6); }
+.app img { width: 52px; height: 52px; border-radius: 13px; }
+.app .lbl { font-size: 11px; color: white; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.dock { position: absolute; left: 10px; right: 10px; bottom: 18px; height: 80px; border-radius: 28px; background: rgba(255,255,255,0.35); display: flex; justify-content: space-around; align-items: center; z-index: 2; }
+.dock i { display: block; width: 52px; height: 52px; border-radius: 13px; background: rgba(255,255,255,0.5); }
+
+/* The app itself (copies the app's own look) */
+.app-scr { position: absolute; top: 42px; left: 0; right: 0; bottom: 0; padding: 14px 16px; font-family: var(--body); color: var(--ink); display: flex; flex-direction: column; gap: 14px; background: var(--bg); }
+.a-muted { color: #55615A; font-size: 12px; line-height: 1.35; }
+.a-title { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.1; }
+.a-card { background: white; border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.a-green { background: var(--green); border: 0; color: white; }
+.a-ct { font-family: var(--display); font-weight: 700; font-size: 16px; }
+.a-label { font-weight: 600; font-size: 11px; }
+.a-input { height: 36px; border: 1px solid #8A968D; border-radius: 9px; background: white; display: flex; align-items: center; padding: 0 10px; font-size: 13px; position: relative; }
+.a-code { letter-spacing: 0.25em; font-weight: 600; font-size: 16px; }
+.a-btn { height: 38px; border-radius: 9px; background: var(--yellow); display: grid; place-items: center; font-weight: 600; font-size: 13px; color: var(--ink); position: relative; }
+.a-btn-dark { background: var(--ink); color: white; }
+.a-links { display: flex; justify-content: space-between; font-size: 11px; color: var(--green); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--line); background: white; font-size: 12px; font-weight: 500; display: grid; place-items: center; }
+.chip-on { background: var(--green); border-color: var(--green); color: white; }
+.caret { display: inline-block; width: 1.5px; height: 16px; background: var(--ios-blue); margin-left: 1px; vertical-align: middle; }
+
+/* Keyboard */
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 196px; background: #D1D3D9; z-index: 7; padding: 6px 4px 30px; display: flex; flex-direction: column; gap: 8px; }
+.qt { height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; position: relative; }
+.qt .from { font-size: 10px; color: #555; }
+.qt .codebig { font-weight: 600; font-size: 15px; letter-spacing: 0.04em; }
+.keys { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 4px; }
+.keys span { background: white; border-radius: 5px; box-shadow: 0 1px 0 rgba(0,0,0,0.3); display: grid; place-items: center; font-size: 18px; }
+
+/* Mail */
+.mail { position: absolute; top: 42px; left: 0; right: 0; bottom: 0; background: white; }
+.mail-h { font-size: 28px; font-weight: 700; padding: 8px 16px 10px; }
+.mail-row { display: flex; gap: 10px; padding: 10px 16px 10px 8px; border-top: 1px solid #E5E5EA; position: relative; }
+.mail-row .dot { width: 10px; flex: none; display: grid; place-items: start center; padding-top: 5px; }
+.mail-row .dot::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ios-blue); }
+.mail-row .dot.read::before { background: transparent; }
+.mail-row .who { font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; }
+.mail-row .who span { font-weight: 400; color: var(--ios-gray); font-size: 12px; }
+.mail-row .subj { font-size: 13px; }
+.mail-row .prev { font-size: 12px; color: var(--ios-gray); }
+.mail-row .ph { margin-top: 6px; }
+
+/* iOS alert */
+.alert { position: absolute; left: 32px; right: 32px; top: 190px; background: rgba(245,245,247,0.98); border-radius: 16px; z-index: 10; text-align: center; overflow: visible; }
+.alert .at { padding: 18px 16px 4px; font-weight: 600; font-size: 15px; }
+.alert .ab { padding: 0 16px 16px; font-size: 12.5px; }
+.alert .abtns { display: flex; border-top: 1px solid #D1D1D6; }
+.alert .abtns div { flex: 1; padding: 12px 0; color: var(--ios-blue); font-size: 15px; position: relative; }
+.alert .abtns div + div { border-left: 1px solid #D1D1D6; font-weight: 600; }
+
+/* Messages */
+.msgs { position: absolute; top: 42px; left: 0; right: 0; bottom: 0; background: white; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.msgs .who { text-align: center; font-size: 11px; color: var(--ios-gray); margin-bottom: 6px; }
+.bubble { align-self: flex-start; max-width: 82%; background: #E9E9EB; border-radius: 18px; padding: 8px 12px; }
+.linkcard { align-self: flex-start; width: 82%; border-radius: 18px; overflow: hidden; background: #E9E9EB; position: relative; }
+.linkcard .lc-img { height: 92px; background: var(--green); display: grid; place-items: center; }
+.linkcard .lc-img img { width: 56px; height: 56px; border-radius: 12px; }
+.linkcard .lc-t { padding: 8px 12px; font-size: 12.5px; font-weight: 600; }
+.linkcard .lc-u { padding: 0 12px 8px; font-size: 11px; color: var(--ios-gray); }
+
+/* Print copy and picture-only views */
+@media print {
+  body { font-size: 15pt; background: white; }
+  .page { max-width: none; padding: 0; }
+  .q { break-inside: avoid; }
+  .q .a { display: flex !important; }
+  .tap { animation: none; }
+  .no-print { display: none !important; }
+  .step, .part-head { break-inside: avoid; }
+}
+body.shot .page > *:not(.shot-on) { display: none !important; }
+body.shot .page { padding-top: 16px; padding-bottom: 16px; }
+body.shot .tap { animation: none; }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="brand" data-shot="intro">
+    <img src="/icons/apple-touch-icon.png" alt="" />
+    <span class="brand-name">Restaurant Picker</span>
+  </header>
+
+  <section data-shot="intro" style="display:flex;flex-direction:column;gap:12px">
+    <h1>Put Restaurant Picker on your iPhone</h1>
+    <p class="lead">One small step at a time, with a picture for each. It takes about 10 minutes.</p>
+  </section>
+
+  <div id="not-safari" class="banner banner-warn" role="alert">
+    <strong>One thing first: open this page in Safari.</strong>
+    <p>This page is open inside another app, so the Home Screen button won't be there. Look for <b>Open in Safari</b> or a compass button, usually behind the three dots (<b>•••</b>) or the Share button. Or copy the link and paste it into Safari.</p>
+  </div>
+  <div id="not-iphone" class="banner banner-info">
+    <strong>This guide is for iPhone.</strong>
+    <p>You can read it here, but do the steps on your iPhone. Text yourself this page's link and open it there.</p>
+  </div>
+
+  <section class="calm" data-shot="intro">
+    <h2 style="font-size:24px">Before you start, relax</h2>
+    <ul>
+      <li><strong>Nothing can break.</strong> No tap here can harm your phone or cost you money.</li>
+      <li>If you tap the wrong thing, tap <strong>Cancel</strong> or close it and do that step again.</li>
+      <li>There's no password to remember, ever.</li>
+      <li>Go at your own pace. You can stop and come back to this page any time.</li>
+    </ul>
+  </section>
+
+  <section class="need" data-shot="intro">
+    <h2 style="font-size:24px">What you need</h2>
+    <ul>
+      <li><span class="tick">✓</span> Your iPhone</li>
+      <li><span class="tick">✓</span> Your email address, and a way to read your email on the iPhone</li>
+      <li><span class="tick">✓</span> This page, open in Safari (the compass app)</li>
+    </ul>
+  </section>
+
+  <!-- ================= PART 1 ================= -->
+  <div class="part-head" data-shot="s1">
+    <span class="part-label">Part 1 of 3</span>
+    <h2>Put the app on your Home Screen</h2>
+  </div>
+
+  <article class="step" data-shot="s1">
+    <div class="step-top"><span class="num">1</span><h3>Open the link in Safari</h3></div>
+    <p class="say">Tap the link in the text message you got. It opens in <b>Safari</b>, the iPhone's web browser. You're probably already there, reading this.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="msgs">
+          <div class="who">Messages</div>
+          <div class="bubble">Here's that app for picking restaurants. Tap the link!</div>
+          <div class="linkcard">
+            <div class="lc-img"><img src="/icons/apple-touch-icon.png" alt="" /></div>
+            <div class="lc-t">Restaurant Picker: setup guide</div>
+            <div class="lc-u">restaurant-picker-beryl.vercel.app</div>
+          </div>
+        </div>
+        <span class="tap" style="left:120px;top:210px"></span>
+        <span class="tap-label" style="left:150px;top:248px">Tap the link</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Seeing this inside Gmail, Facebook or another app?</b> Look for <b>Open in Safari</b> first. The steps below only work in Safari.</p>
+  </article>
+
+  <article class="step" data-shot="s2">
+    <div class="step-top"><span class="num">2</span><h3>Tap the three dots at the bottom</h3></div>
+    <p class="say">At the very bottom of the screen, on the right, there's a round button with three dots: <b>•••</b>. Tap it.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="web">
+          <div class="w-brand"><img src="/icons/apple-touch-icon.png" alt="" />Restaurant Picker</div>
+          <div class="w-h">Put Restaurant Picker on your iPhone</div>
+          <div class="w-bar" style="width:92%"></div><div class="w-bar" style="width:70%"></div>
+          <div class="w-green"></div>
+          <div class="w-card"></div>
+        </div>
+        <div class="sbar">
+          <span class="circ">‹</span>
+          <span class="addr">restaurant-picker-beryl…</span>
+          <span class="circ"><span class="dots">...</span></span>
+        </div>
+        <span class="tap" style="left:244px;top:524px"></span>
+        <span class="tap-label" style="left:150px;top:458px">Tap the dots</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Don't see the dots?</b> Some iPhones show a <b>Share</b> button instead: a square with an arrow pointing up. If you see that, tap it and skip to step 4.</p>
+  </article>
+
+  <article class="step" data-shot="s3">
+    <div class="step-top"><span class="num">3</span><h3>Tap “Share”</h3></div>
+    <p class="say">A small menu pops up. Tap <b>Share</b>. It has a square with an arrow pointing up.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="web">
+          <div class="w-brand"><img src="/icons/apple-touch-icon.png" alt="" />Restaurant Picker</div>
+          <div class="w-h">Put Restaurant Picker on your iPhone</div>
+          <div class="w-bar" style="width:92%"></div><div class="w-bar" style="width:70%"></div>
+          <div class="w-green"></div>
+        </div>
+        <div class="dim"></div>
+        <div class="menu">
+          <div class="mrow" style="position:relative"><span><b>Share</b></span><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1v13M5.5 5.5 10 1l4.5 4.5" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9H3.5A1.5 1.5 0 0 0 2 10.5v9A1.5 1.5 0 0 0 3.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 16.5 9H14" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <div class="mrow"><span class="ph" style="width:110px"></span></div>
+          <div class="mrow"><span class="ph" style="width:90px"></span></div>
+          <div class="mrow"><span class="ph" style="width:120px"></span></div>
+          <div class="mrow"><span class="ph" style="width:80px"></span></div>
+        </div>
+        <span class="tap tap-wide" style="left:72px;top:296px;width:204px;height:46px"></span>
+        <span class="tap-label" style="left:90px;top:258px">Tap Share</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">The other lines in the menu don't matter. Only <b>Share</b>.</p>
+  </article>
+
+  <article class="step" data-shot="s4">
+    <div class="step-top"><span class="num">4</span><h3>Tap “Add to Home Screen”</h3></div>
+    <p class="say">A panel slides up from the bottom. <b>Slide it up with your finger</b> to see more, then tap <b>Add to Home Screen</b>. It has a square with a plus sign.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="sheet-head"><img src="/icons/apple-touch-icon.png" alt="" /><div><div class="t1">Restaurant Picker: setup guide</div><div class="t2">restaurant-picker-beryl.vercel.app</div></div></div>
+          <div class="circles"><span></span><span></span><span></span><span></span></div>
+          <div class="list">
+            <div class="lrow"><span class="ph" style="width:70px"></span></div>
+            <div class="lrow"><span class="ph" style="width:110px"></span></div>
+            <div class="lrow"><span class="ph" style="width:90px"></span></div>
+          </div>
+          <div class="list">
+            <div class="lrow"><span class="ph" style="width:100px"></span></div>
+            <div class="lrow"><span><b>Add to Home Screen</b></span><span class="icon-box">+</span></div>
+            <div class="lrow"><span class="ph" style="width:80px"></span></div>
+          </div>
+        </div>
+        <span class="tap tap-wide" style="left:14px;top:425px;width:240px;height:48px"></span>
+        <span class="tap-label" style="left:40px;top:388px">Tap Add to Home Screen</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Can't find it?</b> Keep sliding the list up. On some iPhones you tap <b>View More</b> or <b>Edit Actions</b> first, and it's in that longer list.</p>
+  </article>
+
+  <article class="step" data-shot="s5">
+    <div class="step-top"><span class="num">5</span><h3>Tap “Add” in the top right</h3></div>
+    <p class="say">You'll see the green app picture and the name <b>Picker</b>. Leave everything as it is, and tap the word <b>Add</b> in the top right corner.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr" style="background:#F2F2F7">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="navbar"><span class="blue">Cancel</span><span class="bold">Add to Home Screen</span><span class="blue bold">Add</span></div>
+        <div class="dialog-body">
+          <div class="dialog-card"><img src="/icons/apple-touch-icon.png" alt="" /><div style="flex:1"><div class="field">Picker</div><div class="url">restaurant-picker-beryl.vercel.app</div></div></div>
+          <div class="dialog-card" style="justify-content:space-between"><span style="font-size:15px">Open as Web App</span><span class="toggle"></span></div>
+        </div>
+        <span class="tap" style="left:246px;top:66px"></span>
+        <span class="tap-label" style="left:150px;top:104px">Tap Add</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">If there's an <b>Open as Web App</b> switch, leave it <b>on</b> (green). If you don't see that switch, that's fine too.</p>
+  </article>
+
+  <article class="step" data-shot="s6">
+    <div class="step-top"><span class="num">6</span><h3>Find the new green icon and tap it</h3></div>
+    <p class="say">Your iPhone jumps to the Home Screen. Look for the green icon with a yellow circle, called <b>Picker</b>. Tap it to open the app.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="wall"></div>
+        <div class="island"></div>
+        <div class="status" style="color:white"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="grid">
+          <div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div>
+          <div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div>
+          <div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div>
+          <div class="app"><img src="/icons/apple-touch-icon.png" alt="" /><span class="lbl">Picker</span></div>
+        </div>
+        <div class="dock"><i></i><i></i><i></i><i></i></div>
+        <span class="tap" style="left:232px;top:224px;width:72px;height:72px;margin:-36px 0 0 -36px"></span>
+        <span class="tap-label" style="left:128px;top:270px">Tap Picker</span>
+        <div class="homebar" style="background:white"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Can't see it?</b> New icons go at the end, so swipe left across the screen to the last page. Or touch the middle of the Home Screen, pull down, and type <b>Picker</b>.</p>
+    <p class="done">From now on, always open the app from this icon. You can close Safari.</p>
+  </article>
+
+  <!-- ================= PART 2 ================= -->
+  <div class="part-head" data-shot="s7">
+    <span class="part-label">Part 2 of 3</span>
+    <h2>Sign in with your email</h2>
+    <p class="lead">No password. The app emails you a 6-number code instead.</p>
+  </div>
+
+  <article class="step" data-shot="s7">
+    <div class="step-top"><span class="num">7</span><h3>Type your email, then tap “Email me a code”</h3></div>
+    <p class="say">Tap the white box, type your email address, then tap the yellow button.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div><div class="a-muted">Restaurant Picker</div><div class="a-title">Sign in</div><div class="a-muted" style="margin-top:4px">No password needed. We'll email you a sign-in code.</div></div>
+          <div class="a-card">
+            <div class="a-label">Email</div>
+            <div class="a-input">pat.smith@email.com<span class="caret"></span></div>
+            <div class="a-btn">Email me a code</div>
+          </div>
+        </div>
+        <span class="tap tap-wide" style="left:30px;top:236px;width:210px;height:44px"></span>
+        <span class="tap-label" style="left:58px;top:292px">Then tap this button</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">Use an email you can open on this iPhone. Check the spelling before you tap.</p>
+  </article>
+
+  <article class="step" data-shot="s8">
+    <div class="step-top"><span class="num">8</span><h3>Open your email and find the code</h3></div>
+    <p class="say">Go to your email app. Look for an email from <b>Restaurant Picker</b>. The subject says <b>Your Restaurant Picker code:</b> followed by 6 numbers.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr" style="background:white">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="mail">
+          <div class="mail-h">Inbox</div>
+          <div class="mail-row"><span class="dot"></span><div style="flex:1"><div class="who">Restaurant Picker <span>now</span></div><div class="subj">Your Restaurant Picker code: <b>482913</b></div><div class="prev">Your code is 482913</div></div></div>
+          <div class="mail-row"><span class="dot read"></span><div style="flex:1"><span class="ph" style="display:block;width:110px"></span><span class="ph" style="display:block;width:170px"></span></div></div>
+          <div class="mail-row"><span class="dot read"></span><div style="flex:1"><span class="ph" style="display:block;width:90px"></span><span class="ph" style="display:block;width:150px"></span></div></div>
+        </div>
+        <span class="tap tap-wide" style="left:10px;top:98px;width:250px;height:62px"></span>
+        <span class="tap-label" style="left:70px;top:168px">Your code is here</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Not there after 2 minutes?</b> Look in your <b>Junk</b> or <b>Spam</b> folder. If you find it there, mark it <b>Not Junk</b> so the next one arrives normally.</p>
+    <p class="tip">The numbers in these pictures are only examples. Use the ones in <b>your</b> email.</p>
+  </article>
+
+  <article class="step" data-shot="s9">
+    <div class="step-top"><span class="num">9</span><h3>Go back to Picker and type the code</h3></div>
+    <p class="say">Swipe up from the bottom edge to go to the Home Screen, then tap <b>Picker</b> again. Type the 6 numbers and tap <b>Sign in</b>.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div><div class="a-muted">Restaurant Picker</div><div class="a-title">Check your email</div><div class="a-muted" style="margin-top:4px">It can take a minute to arrive, so check your spam folder too.</div></div>
+          <div class="a-card">
+            <div class="a-label">6-digit code</div>
+            <div class="a-input a-code">482913<span class="caret"></span></div>
+            <div class="a-btn">Sign in</div>
+            <div class="a-links"><span>Send a new code</span><span>Use a different email</span></div>
+          </div>
+        </div>
+        <div class="kbd">
+          <div class="qt"><span class="from">From Mail</span><span class="codebig">482913</span></div>
+          <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span style="background:transparent;box-shadow:none"></span><span>0</span><span style="background:transparent;box-shadow:none">⌫</span></div>
+        </div>
+        <span class="tap tap-wide" style="left:80px;top:376px;width:110px;height:38px"></span>
+        <span class="tap-label" style="left:20px;top:340px">The code may appear here</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Shortcut:</b> your iPhone may offer the code just above the keyboard, as in the picture. If it does, tap it and the numbers fill in for you.</p>
+    <p class="tip">If you asked for more than one code, use the <b>newest</b> email. Each new one replaces the one before.</p>
+  </article>
+
+  <!-- ================= PART 3 ================= -->
+  <div class="part-head" data-shot="s10">
+    <span class="part-label">Part 3 of 3</span>
+    <h2>Tell it what you like</h2>
+    <p class="lead">You only do this once. You can change it any time later.</p>
+  </div>
+
+  <article class="step" data-shot="s10">
+    <div class="step-top"><span class="num">10</span><h3>Type your first name</h3></div>
+    <p class="say">The screen says <b>What do you like?</b> Tap the box under <b>Your first name</b> and type it. Your friends see this name.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div><div class="a-title">What do you like?</div><div class="a-muted" style="margin-top:4px">Set this once. Change it any time.</div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><div class="a-label">Your first name</div><div class="a-muted">Shown to the others at your table.</div><div class="a-input">Pat<span class="caret"></span></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><div class="a-label">Dietary needs</div><div class="chips"><span class="chip">Vegetarian</span><span class="chip">Vegan</span><span class="chip chip-on">Gluten-free</span></div></div>
+        </div>
+        <span class="tap tap-wide" style="left:12px;top:180px;width:246px;height:44px"></span>
+        <span class="tap-label" style="left:60px;top:142px">Type your name here</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+  </article>
+
+  <article class="step" data-shot="s11">
+    <div class="step-top"><span class="num">11</span><h3>Tap the foods you like</h3></div>
+    <p class="say">Tap any food that's true for you. It turns <b style="color:var(--green)">green</b> when it's chosen. Tap it again to undo. Slide up to see more questions, and answer the ones you care about.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div style="display:flex;flex-direction:column;gap:6px"><div class="a-label">Favorite cuisines</div><div class="a-muted">Choose as many as you like.</div>
+            <div class="chips"><span class="chip">American</span><span class="chip">BBQ</span><span class="chip chip-on">Chinese</span><span class="chip">Greek</span><span class="chip chip-on">Italian</span><span class="chip">Japanese</span><span class="chip">Mexican</span><span class="chip chip-on">Seafood</span><span class="chip">Thai</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px"><div class="a-label">How spicy do you like it?</div>
+            <div class="chips"><span class="chip chip-on">Mild</span><span class="chip">Medium</span><span class="chip">Hot</span></div>
+          </div>
+        </div>
+        <span class="tap" style="left:76px;top:154px;width:52px;height:52px;margin:-26px 0 0 -26px"></span>
+        <span class="tap-label" style="left:96px;top:186px">Green = chosen</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">There are no wrong answers, and you don't have to answer everything. The app just uses this to suggest places you'll enjoy.</p>
+  </article>
+
+  <article class="step" data-shot="s12">
+    <div class="step-top"><span class="num">12</span><h3>Tap “Save preferences” at the bottom</h3></div>
+    <p class="say">Slide all the way down and tap the yellow <b>Save preferences</b> button. When you see <b>Who's eating?</b>, you're all set.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div><div class="a-muted">Hi, Pat</div><div class="a-title" style="font-size:26px">Who's eating?</div></div>
+          <div class="a-card a-green"><div class="a-ct">Start a table</div><div style="font-size:11.5px;color:var(--green-tint)">You pick the area, then share a code so the others can sit down.</div><div class="a-btn">Start a table</div></div>
+          <div class="a-card"><div class="a-ct">Join a table</div><div class="a-label">Table code</div><div style="display:flex;gap:6px"><div class="a-input a-code" style="flex:1"></div><div class="a-btn a-btn-dark" style="padding:0 14px">Join</div></div><div class="a-muted">Or tap the link someone sent you.</div></div>
+        </div>
+        <span class="tap-label" style="left:60px;top:500px;background:var(--green)">✓ You're all set!</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+  </article>
+
+  <section class="finish" data-shot="s12">
+    <h2>That's it. Well done!</h2>
+    <p>You'll stay signed in. Next time, just tap the green <b>Picker</b> icon.</p>
+  </section>
+
+  <!-- ================= WHEN IT'S TIME TO EAT ================= -->
+  <div class="part-head" data-shot="e1">
+    <span class="part-label">Later</span>
+    <h2>When it's time to eat together</h2>
+  </div>
+
+  <article class="step" data-shot="e1">
+    <div class="step-top"><span class="num" style="background:var(--green-tint)">A</span><h3>Join your group's table</h3></div>
+    <p class="say">Someone will send you a 4-letter <b>table code</b>. Open <b>Picker</b> from your Home Screen, type the code under <b>Join a table</b>, and tap <b>Join</b>.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr">
+          <div><div class="a-muted">Hi, Pat</div><div class="a-title" style="font-size:26px">Who's eating?</div></div>
+          <div class="a-card"><div class="a-ct">Join a table</div><div class="a-label">Table code</div><div style="display:flex;gap:6px"><div class="a-input a-code" style="flex:1">KDTV</div><div class="a-btn a-btn-dark" style="padding:0 14px">Join</div></div><div class="a-muted">Or tap the link someone sent you.</div></div>
+        </div>
+        <span class="tap" style="left:226px;top:198px"></span>
+        <span class="tap-label" style="left:150px;top:236px">Tap Join</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">Typing the code in the app is the surest way. A link opens in Safari, which may ask you to sign in again.</p>
+  </article>
+
+  <article class="step" data-shot="e2">
+    <div class="step-top"><span class="num" style="background:var(--green-tint)">B</span><h3>Pick your favorites</h3></div>
+    <p class="say">The app shows a few places that suit everyone. Tap your 1st choice, then your next. Tap one again to undo it. When everyone has picked, the app tells you where you're eating.</p>
+  </article>
+
+  <article class="step" data-shot="e3">
+    <div class="step-top"><span class="num" style="background:var(--green-tint)">C</span><h3>Say “Allow” to reminders</h3></div>
+    <p class="say">After the group chooses, the app can remind you to rate the meal. Tap <b>Turn on notifications</b>. When your iPhone asks, tap <b>Allow</b>.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="app-scr"><div class="a-card"><div class="a-ct">Remind me to rate it</div><div class="a-btn a-btn-dark">Turn on notifications</div></div></div>
+        <div class="dim"></div>
+        <div class="alert" style="top:130px">
+          <div class="at">“Picker” Would Like to Send You Notifications</div>
+          <div class="ab">Notifications may include alerts, sounds and icon badges.</div>
+          <div class="abtns"><div>Don't Allow</div><div>Allow</div></div>
+        </div>
+        <span class="tap" style="left:196px;top:282px"></span>
+        <span class="tap-label" style="left:132px;top:318px">Tap Allow</span>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">Reminders only work when you open the app from the <b>Picker</b> icon, not from Safari.</p>
+  </article>
+
+  <!-- ================= HELP ================= -->
+  <div class="part-head" data-shot="help">
+    <span class="part-label">Help</span>
+    <h2>If something goes wrong</h2>
+    <p class="lead">Tap a question to see the answer.</p>
+  </div>
+
+  <section class="trouble" data-shot="help">
+    <details class="q"><summary>I tapped the wrong thing</summary><div class="a">
+      <p>That's fine. Nothing is broken. Tap <b>Cancel</b>, or swipe up from the bottom edge to go to the Home Screen. Then start the step again.</p>
+    </div></details>
+    <details class="q"><summary>I can't find “Add to Home Screen”</summary><div class="a">
+      <ol>
+        <li>Make sure this page is open in <b>Safari</b> (the compass app), not inside another app.</li>
+        <li>After tapping <b>Share</b>, slide the panel up with your finger. It's near the bottom.</li>
+        <li>Still not there? Tap <b>View More</b> or <b>Edit Actions</b> and look in the longer list.</li>
+      </ol>
+    </div></details>
+    <details class="q"><summary>I can't find the Picker icon</summary><div class="a">
+      <ol>
+        <li>Swipe left across the Home Screen until you reach the last page.</li>
+        <li>Or touch the middle of the Home Screen and pull down. Type <b>Picker</b> and tap it.</li>
+        <li>Still nothing? Do Part 1 again. Adding it twice does no harm.</li>
+      </ol>
+    </div></details>
+    <details class="q"><summary>The code email didn't come</summary><div class="a">
+      <ol>
+        <li>Wait 2 minutes. It can be slow.</li>
+        <li>Look in your <b>Junk</b> or <b>Spam</b> folder.</li>
+        <li>In the app, tap <b>Use a different email</b> and check your email address is spelled right.</li>
+        <li>Tap <b>Send a new code</b>.</li>
+      </ol>
+    </div></details>
+    <details class="q"><summary>The app says the code didn't work</summary><div class="a">
+      <p>Use the code from your <b>newest</b> email, since each new email replaces the old code. Type all 6 numbers. If it still won't work, tap <b>Send a new code</b> and use that one.</p>
+    </div></details>
+    <details class="q"><summary>The app asks me to sign in again</summary><div class="a">
+      <p>Just sign in the same way, with your email and a new code. Nothing you saved is lost.</p>
+    </div></details>
+    <details class="q"><summary>Something looks stuck or odd</summary><div class="a">
+      <p>Swipe up from the bottom edge and pause in the middle of the screen to see your open apps. Push the Picker card up and off the top to close it. Then tap the <b>Picker</b> icon again.</p>
+    </div></details>
+    <details class="q"><summary>I'm still stuck</summary><div class="a">
+      <p>Text the person who sent you this link. Tell them which step number you're on and what you see. A screenshot helps: press the side button and the volume-up button at the same time.</p>
+    </div></details>
+  </section>
+
+  <section class="no-print" style="display:flex;flex-direction:column;gap:12px">
+    <p class="foot">Already have the Picker icon? Just tap it. Or open the app here:</p>
+    <a class="btn-open" href="/">Open Restaurant Picker</a>
+  </section>
+
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (ua.indexOf('Mac') > -1 && 'ontouchend' in document);
+    var otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest/.test(ua);
+    var params = new URLSearchParams(window.location.search);
+    var shot = params.get('shot');
+    if (shot) {
+      // Picture-only view, used to make the printable copy.
+      document.body.classList.add('shot');
+      document.querySelectorAll('[data-shot="' + shot + '"]').forEach(function (el) { el.classList.add('shot-on'); });
+      if (shot === 'help') document.querySelectorAll('details.q').forEach(function (d) { d.open = true; });
+      return;
+    }
+    if (ios && otherBrowser) document.getElementById('not-safari').classList.add('show');
+    if (!ios) document.getElementById('not-iphone').classList.add('show');
+  })();
+  window.addEventListener('beforeprint', function () {
+    document.querySelectorAll('details.q').forEach(function (d) { d.open = true; });
+  });
+</script>
+</body>
+</html>

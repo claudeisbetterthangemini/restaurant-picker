@@ -27,7 +27,8 @@ export default function InstallHint() {
     <aside className="install-hint" aria-label="Add to Home Screen">
       <p>
         <strong>Install the app:</strong> tap the Share button, then <strong>Add to Home Screen</strong>. Then open it
-        from your home screen and sign in there.
+        from your home screen and sign in there.{' '}
+        <a href="/setup/">Show me, with pictures</a>
       </p>
       <button
         className="link-btn"
