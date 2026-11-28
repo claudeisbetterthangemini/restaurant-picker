@@ -2,6 +2,8 @@
 
 A web app for picking a restaurant together with friends and family. People add it to their phone's home screen, where it opens like an app.
 
+To invite someone, text them the setup guide at `/setup` (https://restaurant-picker-beryl.vercel.app/setup). It walks through adding the app to an iPhone's Home Screen with pictures, and Add to Home Screen works right from that page.
+
 The name is a placeholder. To rename the app, change `app.config.json` (name, short name, colours) and the icons in `public/icons/`.
 
 ## Stack
