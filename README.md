@@ -14,7 +14,7 @@ The same link works in Chrome on Android. Chrome's install prompt is caught (`sr
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
 - Supabase for the database and sign-in with an emailed one-time code
-- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-6kf837`; switch it back to `main` in Vercel's Environments settings once this work is merged.
+- Vercel for hosting; every push is rebuilt automatically. Vercel's production branch is currently `claude/project-thread-iurk7l`; switch it back to `main` in Vercel's Environments settings once this work is merged.
 
 ## Settings
 
