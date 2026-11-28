@@ -3,6 +3,8 @@ import { supabase, type Profile } from '../supabase';
 import {
   BUDGET, CUISINES, DIETARY, DISTANCE, FAMILIARITY, LEAN, PICKINESS, SPICE, type Choice,
 } from '../options';
+import CountryPicker from './CountryPicker';
+import { countryOf, moneySign } from '../region';
 
 type Props = {
   userId: string;
@@ -67,6 +69,10 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
   const [distance, setDistance] = useState(profile?.distance ?? 'short_drive');
   const [lean, setLean] = useState(profile?.lean ?? 'either');
   const [budget, setBudget] = useState(String(profile?.budget ?? 2));
+  // Sets "ZIP code" or "Postcode", miles or km, and the money sign.
+  const [country, setCountry] = useState(() => countryOf(profile?.country));
+  const sign = moneySign(country);
+  const budgetChoices = BUDGET.map((c) => ({ ...c, label: sign.repeat(c.label.length) }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,6 +100,7 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
       distance,
       lean,
       budget: Number(budget),
+      country,
       preferences_saved_at: new Date().toISOString(),
     };
     const { data, error } = await supabase.from('profiles').upsert(row).select('*').single();
@@ -128,6 +135,7 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+          <CountryPicker id="home-country" label="Where you live" value={country} onChange={setCountry} />
         </div>
 
         <fieldset className="section">
@@ -218,7 +226,7 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
         />
         <Segmented legend="How far will you go?" choices={DISTANCE} value={distance} onChange={setDistance} />
         <Segmented legend="I usually lean" choices={LEAN} value={lean} onChange={setLean} />
-        <Segmented legend="Budget" choices={BUDGET} value={budget} onChange={setBudget} />
+        <Segmented legend="Budget" choices={budgetChoices} value={budget} onChange={setBudget} />
 
         {error && <p className="error" role="alert">{error}</p>}
 

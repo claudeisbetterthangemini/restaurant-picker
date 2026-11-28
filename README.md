@@ -10,6 +10,10 @@ The name is a placeholder. To rename the app, change `app.config.json` (name, sh
 
 The same link works in Chrome on Android. Chrome's install prompt is caught (`src/install.ts`) and offered as an Install button in the app's banner; otherwise the banner points to the ⋮ menu. Android's Back button steps back inside the app instead of closing it. Notifications use a one-colour badge icon (`public/icons/badge-96.png`).
 
+## Countries
+
+The app works outside the US. Each person's country (Preferences > Where you live, defaulting to the phone's language and region setting) decides the wording ("ZIP code" in the US, "Postcode" elsewhere), miles or km, and the money sign on price levels. A table eats in one country: it starts in the host's, and the host can change it under the postcode box, so friends from different countries can share a table. Postcode shapes are checked per country in `src/region.ts` (and loosely on the server in `supabase/functions/_shared/postcode.ts`); saved areas outside the US are stored as `GB:SW1A 1AA`, US ones as plain ZIP codes. Countries without postcodes can't search yet.
+
 ## Stack
 
 - Vite + React + TypeScript, installable as a web app (manifest + service worker)
@@ -46,7 +50,7 @@ Places you know runs in the edge function `supabase/functions/places-nearby`. It
 
 ## Trying a table
 
-Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. The shortlist runs from 3 places for five or more people up to 8 for one person. Tables of four or more get two picks each (2 and 1 points), tables of two or three get three (3, 2 and 1 points), and someone on their own just chooses one. The table decides once all picks are in, or when the host settles it.
+Sign in on two phones (or a phone and a computer). One person taps Start a table, shares the link, adds a ZIP code or postcode and taps Find places. Until the Google key is set, the matches are made-up sample restaurants, marked as samples on screen. The shortlist runs from 3 places for five or more people up to 8 for one person. Tables of four or more get two picks each (2 and 1 points), tables of two or three get three (3, 2 and 1 points), and someone on their own just chooses one. The table decides once all picks are in, or when the host settles it.
 
 ## After the meal
 

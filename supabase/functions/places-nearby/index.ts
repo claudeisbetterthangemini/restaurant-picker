@@ -1,5 +1,5 @@
 // places-nearby: the "Places you know" screens. Lists restaurants around a
-// person's areas (their ZIP codes), searches them by name or cuisine, and
+// person's areas (their ZIP codes or postcodes, any country), searches them by name or cuisine, and
 // fills in the names and details of the places they've marked as tried.
 //
 // It asks Google only for basic details (name, type, address, location), the
@@ -15,6 +15,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { cuisineOf } from '../find-places/scoring.ts';
 import { SAMPLE_PLACES } from '../find-places/sample.ts';
+import { areaKey, countryName, parseArea } from '../_shared/postcode.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -173,11 +174,16 @@ async function saveCache(admin: Admin, rows: Cached[]) {
   if (error) console.error('place_cache', error.message);
 }
 
-async function zipCenter(admin: Admin, key: string, zip: string, budget: Budget): Promise<LatLng | null> {
+type Area = { country: string; code: string };
+
+async function zipCenter(admin: Admin, key: string, area: Area, budget: Budget): Promise<LatLng | null> {
+  const zip = areaKey(area);
   const { data } = await admin.from('zip_centers').select('lat, lng, fetched_at').eq('zip', zip).maybeSingle();
   if (data && Date.now() - Date.parse(data.fetched_at) < DETAIL_TTL_MS) return { lat: data.lat, lng: data.lng };
   budget.take();
-  const found = await google(key, SEARCH_URL, 'places.location', { textQuery: `${zip}, USA`, pageSize: 1, regionCode: 'US' });
+  const found = await google(key, SEARCH_URL, 'places.location', {
+    textQuery: `${area.code}, ${countryName(area.country)}`, pageSize: 1, regionCode: area.country,
+  });
   const loc = found?.places?.[0]?.location;
   if (typeof loc?.latitude !== 'number') return null;
   const center = { lat: loc.latitude, lng: loc.longitude };
@@ -216,14 +222,26 @@ async function searchList(
   return places;
 }
 
-async function areaCenters(admin: Admin, key: string | undefined, zips: string[], budget: Budget) {
-  if (!key) return zips.length ? [SAMPLE_CENTER] : [];
-  const centers: { zip: string; center: LatLng }[] = [];
+async function areaPoints(admin: Admin, key: string, zips: Area[], budget: Budget) {
+  const centers: { zip: Area; center: LatLng }[] = [];
   for (const zip of zips) {
     const c = await zipCenter(admin, key, zip, budget);
     if (c) centers.push({ zip, center: c });
   }
-  return centers.map((c) => c.center);
+  return centers;
+}
+
+async function areaCenters(admin: Admin, key: string | undefined, zips: Area[], budget: Budget) {
+  if (!key) return zips.length ? [SAMPLE_CENTER] : [];
+  return (await areaPoints(admin, key, zips, budget)).map((c) => c.center);
+}
+
+const PAD = { lat: 0.08, lng: 0.1 };
+function boxAround(centers: LatLng[]) {
+  return {
+    low: { latitude: Math.min(...centers.map((c) => c.lat)) - PAD.lat, longitude: Math.min(...centers.map((c) => c.lng)) - PAD.lng },
+    high: { latitude: Math.max(...centers.map((c) => c.lat)) + PAD.lat, longitude: Math.max(...centers.map((c) => c.lng)) + PAD.lng },
+  };
 }
 
 function dedupe(items: Item[]) {
@@ -233,7 +251,7 @@ function dedupe(items: Item[]) {
 
 const byDistance = (a: Item, b: Item) => (a.distance_m ?? 1e9) - (b.distance_m ?? 1e9);
 
-async function browse(admin: Admin, key: string | undefined, zips: string[], budget: Budget): Promise<Item[]> {
+async function browse(admin: Admin, key: string | undefined, zips: Area[], budget: Budget): Promise<Item[]> {
   if (!zips.length) return [];
   if (!key) return SAMPLES.map((p) => toItem(p, [SAMPLE_CENTER], true)).sort(byDistance);
   const centers: LatLng[] = [];
@@ -242,30 +260,39 @@ async function browse(admin: Admin, key: string | undefined, zips: string[], bud
     const center = await zipCenter(admin, key, zip, budget);
     if (!center) continue;
     centers.push(center);
-    found.push(...await searchList(admin, key, `area:${zip}`, budget, {
-      textQuery: 'restaurants', includedType: 'restaurant', pageSize: 20, regionCode: 'US',
+    found.push(...await searchList(admin, key, `area:${areaKey(zip)}`, budget, {
+      textQuery: 'restaurants', includedType: 'restaurant', pageSize: 20, regionCode: zip.country,
       locationBias: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: AREA_RADIUS_M } },
     }));
   }
   return dedupe(found.map((p) => toItem(p, centers))).sort(byDistance);
 }
 
-async function search(admin: Admin, key: string | undefined, zips: string[], q: string, budget: Budget): Promise<Item[]> {
+async function search(admin: Admin, key: string | undefined, zips: Area[], q: string, budget: Budget): Promise<Item[]> {
   const words = q.toLowerCase();
   if (!key) {
     return SAMPLES.filter((p) => `${p.name} ${cuisineOf({ ...p })}`.toLowerCase().includes(words))
       .map((p) => toItem(p, [SAMPLE_CENTER], true)).sort(byDistance);
   }
-  const centers = await areaCenters(admin, key, zips, budget);
-  if (!centers.length) throw new UserError('Add a ZIP code first, so the search knows where to look.');
-  const pad = { lat: 0.08, lng: 0.1 };
-  const box = {
-    low: { latitude: Math.min(...centers.map((c) => c.lat)) - pad.lat, longitude: Math.min(...centers.map((c) => c.lng)) - pad.lng },
-    high: { latitude: Math.max(...centers.map((c) => c.lat)) + pad.lat, longitude: Math.max(...centers.map((c) => c.lng)) + pad.lng },
-  };
-  const list = await searchList(admin, key, `q:${[...zips].sort().join(',')}:${words}`, budget, {
-    textQuery: q, includedType: 'restaurant', pageSize: 20, regionCode: 'US', locationRestriction: { rectangle: box },
-  });
+  const points = await areaPoints(admin, key, zips, budget);
+  const centers = points.map((p) => p.center);
+  if (!centers.length) {
+    throw new UserError(zips.some((z) => z.country !== 'US')
+      ? 'Add a postcode first, so the search knows where to look.'
+      : 'Add a ZIP code first, so the search knows where to look.');
+  }
+  // Areas close together (one city, one country) are searched as one box.
+  // Areas far apart, like a home abroad and one in the US, each get their own.
+  const spread = boxAround(centers);
+  const together = spread.high.latitude - spread.low.latitude < 2 && spread.high.longitude - spread.low.longitude < 2.5;
+  const groups = together ? [points] : points.map((p) => [p]);
+  const list: Cached[] = [];
+  for (const group of groups) {
+    list.push(...await searchList(admin, key, `q:${group.map((p) => areaKey(p.zip)).sort().join(',')}:${words}`, budget, {
+      textQuery: q, includedType: 'restaurant', pageSize: 20, regionCode: group[0].zip.country,
+      locationRestriction: { rectangle: boxAround(group.map((p) => p.center)) },
+    }));
+  }
   return dedupe(list.map((p) => toItem(p, centers))).sort(byDistance);
 }
 
@@ -317,7 +344,7 @@ Deno.serve(async (req) => {
 
   try {
     const { data: profile } = await admin.from('profiles').select('areas').eq('id', user.id).maybeSingle();
-    const zips = ((profile?.areas ?? []) as string[]).filter((z) => /^[0-9]{5}$/.test(z)).slice(0, 5);
+    const zips = ((profile?.areas ?? []) as string[]).map(parseArea).filter((a): a is Area => a !== null).slice(0, 5);
 
     if (action === 'browse') {
       const places = await browse(admin, key, zips, budget);

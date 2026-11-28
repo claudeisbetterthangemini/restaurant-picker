@@ -12,7 +12,7 @@ const OPTIONS = [
 ];
 
 function clock(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace('AM', 'am').replace('PM', 'pm');
+  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace('AM', 'am').replace('PM', 'pm');
 }
 
 type Props = { table: TableRow; userId: string; onRate: () => void };

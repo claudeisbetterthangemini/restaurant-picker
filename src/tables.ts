@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { fnName, supabase } from './supabase';
+import { distanceText, myCountry, priceText as priceIn } from './region';
 
 export type Fit = { user_id: string; name: string; level: 'great' | 'okay' | 'stretch' };
 
@@ -33,6 +34,8 @@ export type TableRow = {
   active: boolean;
   status: TableStatus;
   zip_code: string | null;
+  // Where the table is eating; decides the ZIP code / postcode wording.
+  country?: string | null;
   mode: Mode;
   matches: Match[] | null;
   pick_count: number;
@@ -106,13 +109,13 @@ export async function joinTable(code: string): Promise<string> {
   return data as string;
 }
 
-export async function setSetup(tableId: string, zip: string, mode: Mode) {
-  const { error } = await supabase.rpc('set_table_setup', { p_table: tableId, p_zip_code: zip, p_mode: mode });
+export async function setSetup(tableId: string, zip: string, mode: Mode, country: string) {
+  const { error } = await supabase.rpc('set_table_setup', { p_table: tableId, p_zip_code: zip, p_mode: mode, p_country: country });
   if (error) throw new Error(message(error, "We couldn't save that. Try again."));
 }
 
 export async function findPlaces(tableId: string) {
-  const { data, error } = await supabase.functions.invoke('find-places', { body: { table_id: tableId } });
+  const { data, error } = await supabase.functions.invoke(fnName('find-places'), { body: { table_id: tableId } });
   if (error) {
     let text = '';
     try { text = (await (error as { context?: Response }).context?.json())?.error ?? ''; } catch { /* ignore */ }
@@ -182,22 +185,21 @@ export function watchTable(tableId: string, onChange: () => void) {
   };
 }
 
+// Distances in the viewer's own units (miles in the US and UK, km elsewhere).
 export function milesText(m: number | null) {
-  if (m == null) return null;
-  const mi = m / 1609.34;
-  return `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`;
+  return distanceText(m, myCountry());
 }
 
-export function priceText(level: number | null) {
-  if (level == null || level < 1) return null;
-  return '$'.repeat(Math.min(level, 4));
+// Price levels in the money sign of the country the place is in.
+export function priceText(level: number | null, country?: string | null) {
+  return priceIn(level, country ?? myCountry());
 }
 
-export function metaLine(m: Match, mode?: Mode) {
+export function metaLine(m: Match, mode?: Mode, country?: string | null) {
   const parts = [
     mode ? (mode === 'takeout' ? 'Takeout' : 'Dine-in') : null,
     m.cuisine ?? 'Restaurant',
-    priceText(m.price_level),
+    priceText(m.price_level, country),
     milesText(m.distance_m),
     m.closes_in_min != null && m.closes_in_min <= 90 ? `Closes in ${m.closes_in_min} min` : null,
   ];
@@ -206,7 +208,7 @@ export function metaLine(m: Match, mode?: Mode) {
 
 export function ratingLine(m: Match) {
   if (m.rating == null) return 'No Google rating yet';
-  const count = m.rating_count ? ` from ${m.rating_count.toLocaleString('en-US')} reviews` : '';
+  const count = m.rating_count ? ` from ${m.rating_count.toLocaleString()} reviews` : '';
   return `Google ${m.rating.toFixed(1)}${count}`;
 }
 

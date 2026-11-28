@@ -15,6 +15,7 @@ import type { PlaceItem } from './places';
 import { forgetThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
+import { setMyCountry } from './region';
 
 type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place' | 'admin' | 'meals';
 
@@ -108,6 +109,9 @@ export default function App() {
   }, [userId, loadProfile]);
 
   const ready = Boolean(userId && profile?.preferences_saved_at);
+  // Wording, distances and money signs follow the person's country. Set
+  // before anything below renders with it.
+  setMyCountry(profile?.country);
 
   useEffect(() => {
     setAdmin(false);

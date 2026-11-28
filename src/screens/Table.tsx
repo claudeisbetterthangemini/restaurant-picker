@@ -6,6 +6,8 @@ import {
 import RemindCard from './RemindCard';
 import { confirmDietary, optionWord, setMenuLink, tablePlaceInfo, type TablePlaceInfo } from '../places';
 import { DIETARY } from '../options';
+import CountryPicker from './CountryPicker';
+import { cleanPostcode, countryName, myCountry, postcodeExample, postcodeInputMode, postcodeWord, postcodeWordLower } from '../region';
 
 type Props = { tableId: string; userId: string; onHome: () => void; onRate: (tableId: string) => void };
 
@@ -138,32 +140,48 @@ function BackHome({ onHome, light }: { onHome: () => void; light?: boolean }) {
 
 function Lobby({ table, members, userId, isHost, onHome, reload }: ViewProps) {
   const [zip, setZip] = useState(table.zip_code ?? '');
+  // A table eats in one place. It starts in the host's own country; they can
+  // change it when everyone's meeting somewhere else.
+  const [country, setCountry] = useState(table.zip_code && table.country ? table.country : myCountry());
   const [mode, setMode] = useState<Mode>(table.mode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const host = members.find((m) => m.user_id === table.host_id);
+  const word = postcodeWord(country);
+  const lower = postcodeWordLower(country);
 
   // Non-hosts follow the host's choices as they change.
   useEffect(() => {
-    if (!isHost) { setZip(table.zip_code ?? ''); setMode(table.mode); }
-  }, [isHost, table.zip_code, table.mode]);
+    if (!isHost) { setZip(table.zip_code ?? ''); setMode(table.mode); setCountry(table.country ?? 'US'); }
+  }, [isHost, table.zip_code, table.mode, table.country]);
 
   async function chooseMode(m: Mode) {
     setMode(m);
-    try { await setSetup(table.id, /^\d{5}$/.test(zip) ? zip : '', m); } catch { /* saved again on search */ }
+    try { await setSetup(table.id, cleanPostcode(zip, country) ?? '', m, country); } catch { /* saved again on search */ }
+  }
+
+  function chooseCountry(c: string) {
+    setCountry(c);
+    setError(null);
+    const clean = cleanPostcode(zip, c);
+    setSetup(table.id, clean ?? '', mode, c).catch(() => {});
   }
 
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (!/^\d{5}$/.test(zip)) {
-      setError('Enter a 5-digit ZIP code.');
+    const clean = cleanPostcode(zip, country);
+    if (!clean) {
+      setError(zip.trim()
+        ? `That doesn't look like a ${lower} in ${countryName(country)}. Check it, or change the country.`
+        : `Enter a ${lower}.`);
       document.getElementById('zip')?.focus();
       return;
     }
+    setZip(clean);
     setBusy(true);
     setError(null);
     try {
-      await setSetup(table.id, zip, mode);
+      await setSetup(table.id, clean, mode, country);
       await findPlaces(table.id);
       await reload();
     } catch (err) {
@@ -204,17 +222,21 @@ function Lobby({ table, members, userId, isHost, onHome, reload }: ViewProps) {
               id="zip"
               className="input"
               type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
+              inputMode={postcodeInputMode(country)}
+              autoCapitalize="characters"
               autoComplete="postal-code"
-              placeholder="ZIP code"
-              maxLength={5}
+              placeholder={postcodeExample(country) ? `${word}, like ${postcodeExample(country)}` : word}
+              maxLength={12}
               value={zip}
-              onChange={(e) => setZip(e.target.value.replace(/\D/g, '').slice(0, 5))}
-              onBlur={() => { if (/^\d{5}$/.test(zip)) setSetup(table.id, zip, mode).catch(() => {}); }}
+              onChange={(e) => setZip(country === 'US' ? e.target.value.replace(/[^\d-]/g, '').slice(0, 10) : e.target.value.slice(0, 12))}
+              onBlur={() => {
+                const clean = cleanPostcode(zip, country);
+                if (clean) { setZip(clean); setSetup(table.id, clean, mode, country).catch(() => {}); }
+              }}
               aria-invalid={shownError ? true : undefined}
               aria-describedby={shownError ? 'search-error' : undefined}
             />
+            <CountryPicker id="table-country" value={country} onChange={chooseCountry} />
           </div>
           <fieldset className="section">
             <legend className="section-title">Tonight is</legend>
@@ -243,7 +265,7 @@ function Lobby({ table, members, userId, isHost, onHome, reload }: ViewProps) {
       ) : (
         <section className="stack-14">
           <div className="facts">
-            <p><span className="label">Where</span> {table.zip_code ? `ZIP code ${table.zip_code}` : 'Not set yet'}</p>
+            <p><span className="label">Where</span> {table.zip_code ? `${postcodeWord(table.country ?? 'US')} ${table.zip_code}${(table.country ?? 'US') !== myCountry() ? `, ${countryName(table.country ?? 'US')}` : ''}` : 'Not set yet'}</p>
             <p><span className="label">Tonight is</span> {table.mode === 'takeout' ? 'Takeout' : 'Dine-in'}</p>
           </div>
           <p className="muted" aria-live="polite">
@@ -268,7 +290,7 @@ function Searching({ table, isHost, onHome, reload }: ViewProps) {
       <BackHome onHome={onHome} />
       <div className="stack-8" aria-live="polite">
         <h1 className="title">Finding places…</h1>
-        <p className="muted">Looking for open restaurants near ZIP code {table.zip_code} that suit everyone.</p>
+        <p className="muted">Looking for open restaurants near {postcodeWordLower(table.country ?? 'US')} {table.zip_code} that suit everyone.</p>
       </div>
       {isHost && stale && (
         <div className="stack-10">
@@ -416,7 +438,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
 
       {matches.map((m) => (
         <MatchCard key={m.place_id} match={m} picks={picks} maxPicks={maxPicks} onToggle={() => toggle(m.place_id)} sample={table.sample}
-          info={info.get(m.place_id)} onInfoChange={refresh} />
+          country={table.country} info={info.get(m.place_id)} onInfoChange={refresh} />
       ))}
 
       {isHost && someonePicked && waiting.length > 0 && (
@@ -460,8 +482,8 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   );
 }
 
-function MatchCard({ match: m, picks, maxPicks, onToggle, sample, info, onInfoChange }: {
-  match: Match; picks: string[]; maxPicks: number; onToggle: () => void; sample: boolean;
+function MatchCard({ match: m, picks, maxPicks, onToggle, sample, country, info, onInfoChange }: {
+  match: Match; picks: string[]; maxPicks: number; onToggle: () => void; sample: boolean; country?: string | null;
   info?: TablePlaceInfo; onInfoChange: () => Promise<void>;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -504,7 +526,7 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample, info, onInfoCh
           </a>
         )}
       </div>
-      <p className="small muted">{metaLine(m)}</p>
+      <p className="small muted">{metaLine(m, undefined, country)}</p>
       <p className="small muted">{ratingLine(m)}{sample ? ' (sample)' : ''}</p>
       {m.fit.length > 0 && (
         <p className="small"><strong>Fit</strong> · {m.fit.map((f) => `${f.name} ${FIT_WORD[f.level]}`).join(' · ')}</p>
@@ -677,7 +699,7 @@ function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRa
         <div className="stack-10">
           <p className="kicker">{solo ? 'You chose' : 'The table has chosen'}</p>
           <h1 className="title title-xl">{chosen.name}</h1>
-          <p className="on-green">{metaLine(chosen, table.mode)}</p>
+          <p className="on-green">{metaLine(chosen, table.mode, table.country)}</p>
         </div>
 
         {!solo && (

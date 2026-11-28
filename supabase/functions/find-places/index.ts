@@ -1,5 +1,5 @@
 // find-places: the host's "Find places" button. Looks up open restaurants near
-// the table's ZIP code with Google Places (New), plus up to two searches for the
+// the table's ZIP code or postcode (any country) with Google Places (New), plus up to two searches for the
 // table's favorite cuisines, scores them against everyone's preferences, and
 // saves 3 to 8 matches on the table (more for smaller tables).
 //
@@ -12,6 +12,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { pickMatches, type Person, type Place } from './scoring.ts';
 import { SAMPLE_PLACES } from './sample.ts';
+import { cleanCountry, countryName, isPostcode, postcodeWord } from '../_shared/postcode.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -112,16 +113,20 @@ function toPlace(p: Record<string, any>, center: LatLng, now: number): Place {
   };
 }
 
-async function searchGoogle(key: string, zip: string, mode: string, people: Person[], favorites: string[]): Promise<Place[]> {
-  // 1. Where is the ZIP code?
-  const spots = await googleSearch(key, 'places.location,places.types', { textQuery: `${zip}, USA`, pageSize: 1, regionCode: 'US' });
+async function searchGoogle(
+  key: string, zip: string, country: string, mode: string, people: Person[], favorites: string[],
+): Promise<Place[]> {
+  // 1. Where is the ZIP code or postcode?
+  const spots = await googleSearch(key, 'places.location,places.types', {
+    textQuery: `${zip}, ${countryName(country)}`, pageSize: 1, regionCode: country,
+  });
   const center = spots[0]?.location as LatLng | undefined;
-  if (!center) throw new UserError("We couldn't find that ZIP code. Check it and try again.");
+  if (!center) throw new UserError(`We couldn't find that ${postcodeWord(country)}. Check it and try again.`);
 
   // 2. Open restaurants around it, as far out as the most relaxed person goes,
   // plus a search for each of the table's top favorite cuisines.
   const radius = Math.max(...people.map((p) => RADIUS_M[p.distance ?? 'short_drive'] ?? 10000), 2000);
-  const area = { regionCode: 'US', includedType: 'restaurant', openNow: true, locationBias: { circle: { center, radius } } };
+  const area = { regionCode: country, includedType: 'restaurant', openNow: true, locationBias: { circle: { center, radius } } };
   const suffix = mode === 'takeout' ? 'restaurants with takeout' : 'restaurants';
   const [general, ...extra] = await Promise.all([
     googleSearch(key, PLACE_FIELDS, { ...area, textQuery: suffix, pageSize: 20 }),
@@ -218,7 +223,7 @@ Deno.serve(async (req) => {
     .eq('id', tableId)
     .eq('host_id', user.id)
     .eq('status', 'gathering')
-    .select('id, zip_code, mode')
+    .select('id, zip_code, country, mode')
     .maybeSingle();
   if (claimError) {
     console.error(claimError);
@@ -233,7 +238,10 @@ Deno.serve(async (req) => {
 
   try {
     const zip = String(claimed.zip_code ?? '').trim();
-    if (!/^[0-9]{5}$/.test(zip)) return await fail('Add a 5-digit ZIP code first.');
+    const country = cleanCountry(claimed.country);
+    if (!isPostcode(zip, country)) {
+      return await fail(country === 'US' ? 'Add a 5-digit ZIP code first.' : 'Add a postcode first.');
+    }
 
     const { data: members } = await admin.from('table_members').select('user_id, display_name').eq('table_id', tableId);
     const ids = (members ?? []).map((m) => m.user_id);
@@ -277,14 +285,14 @@ Deno.serve(async (req) => {
       await admin.from('place_searches').insert({
         table_id: tableId, user_id: user.id, sample: false, google_calls: 2 + favorites.length, kind: 'table',
       });
-      places = await searchGoogle(key, zip, claimed.mode, people, favorites);
+      places = await searchGoogle(key, zip, country, claimed.mode, people, favorites);
     } else {
       await admin.from('place_searches').insert({ table_id: tableId, user_id: user.id, sample: true, google_calls: 0, kind: 'table' });
       places = SAMPLE_PLACES.filter((p) => (claimed.mode === 'takeout' ? p.takeout !== false : p.dine_in !== false));
     }
 
     if (!places.length) {
-      return await fail("Nothing open nearby right now. Try a different ZIP code, or switch dine-in and takeout.");
+      return await fail(`Nothing open nearby right now. Try a different ${postcodeWord(country)}, or switch dine-in and takeout.`);
     }
 
     // Places you know: everyone's own ratings, and dietary options people

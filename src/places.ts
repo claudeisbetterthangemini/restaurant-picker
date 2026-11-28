@@ -59,7 +59,7 @@ function message(error: { message?: string } | null, fallback: string) {
 }
 
 async function call<T>(body: Record<string, unknown>, fallback: string): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('places-nearby', { body });
+  const { data, error } = await supabase.functions.invoke(fnName('places-nearby'), { body });
   if (error) {
     let text = '';
     try { text = (await (error as { context?: Response }).context?.json())?.error ?? ''; } catch { /* ignore */ }

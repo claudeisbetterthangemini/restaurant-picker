@@ -472,3 +472,13 @@ fieldset.section > legend { margin-bottom: 10px; }
 .bar-no { background: var(--danger); }
 .problem-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .tag-ask { display: flex; flex-direction: column; gap: 10px; }
+
+/* Country list */
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2317211C' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}

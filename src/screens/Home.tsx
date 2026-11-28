@@ -28,10 +28,10 @@ const STATUS_TEXT: Record<TableRow['status'], string> = {
 function whenText(iso: string) {
   const d = new Date(iso);
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace('AM', 'am').replace('PM', 'pm');
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace('AM', 'am').replace('PM', 'pm');
   if (days <= 0) return `today at ${time}`;
   if (days === 1) return `yesterday at ${time}`;
-  return d.toLocaleDateString('en-US', { weekday: 'long' });
+  return d.toLocaleDateString(undefined, { weekday: 'long' });
 }
 
 // Tag ids to the words people see, built-in and approved ones.

@@ -5,6 +5,18 @@ import {
 } from '../places';
 import { milesText, priceText } from '../tables';
 import { Stars } from './Feedback';
+import CountryPicker from './CountryPicker';
+import {
+  areaEntry, cleanPostcode, countryName, myCountry, parseArea, postcodeExample, postcodeInputMode,
+  postcodeWord, postcodeWordLower,
+} from '../region';
+
+// How a saved area reads on its chip: "19103", or "SW1A 1AA" (with the
+// country if it isn't the person's own).
+function areaLabel(entry: string) {
+  const a = parseArea(entry);
+  return a.country === myCountry() ? a.code : `${a.code}, ${countryName(a.country)}`;
+}
 
 type Props = {
   userId: string;
@@ -28,6 +40,7 @@ export default function Places({ userId, areas: startAreas, onAreasChange, onOpe
   const [areas, setAreas] = useState<string[]>(startAreas);
   const [zip, setZip] = useState('');
   const [zipError, setZipError] = useState<string | null>(null);
+  const [country, setCountry] = useState(() => myCountry());
   const [view, setView] = useState<'all' | 'tried'>('all');
 
   const [places, setPlaces] = useState<PlaceItem[]>(() => (cache?.key === startAreas.join(',') ? cache.places : []));
@@ -97,9 +110,15 @@ export default function Places({ userId, areas: startAreas, onAreasChange, onOpe
 
   function addZip(e: FormEvent) {
     e.preventDefault();
-    const z = zip.trim();
-    if (!/^[0-9]{5}$/.test(z)) { setZipError('ZIP codes are 5 digits.'); return; }
-    if (areas.includes(z)) { setZipError(`${z} is already one of your areas.`); return; }
+    const code = cleanPostcode(zip, country);
+    if (!code) {
+      setZipError(zip.trim()
+        ? `That doesn't look like a ${postcodeWordLower(country)} in ${countryName(country)}. Check it, or change the country.`
+        : `Enter a ${postcodeWordLower(country)}.`);
+      return;
+    }
+    const z = areaEntry({ country, code });
+    if (areas.includes(z)) { setZipError(`${code} is already one of your areas.`); return; }
     if (areas.length >= 5) { setZipError('You can have up to 5 areas. Remove one first.'); return; }
     setZipError(null);
     setZip('');
@@ -176,23 +195,26 @@ export default function Places({ userId, areas: startAreas, onAreasChange, onOpe
           <div className="chips">
             {areas.map((a) => (
               <span key={a} className="chip chip-on area-chip">
-                {a}
-                <button type="button" className="area-x" aria-label={`Remove ${a}`} onClick={() => changeAreas(areas.filter((x) => x !== a))}>×</button>
+                {areaLabel(a)}
+                <button type="button" className="area-x" aria-label={`Remove ${areaLabel(a)}`} onClick={() => changeAreas(areas.filter((x) => x !== a))}>×</button>
               </span>
             ))}
           </div>
         ) : (
-          <p className="hint">Add the ZIP codes where you eat out, like home and work.</p>
+          <p className="hint">Add the {postcodeWordLower(country)}s where you eat out, like home and work.</p>
         )}
         {areas.length < 5 && (
           <form className="stack-6" onSubmit={addZip} noValidate>
-            <label htmlFor="zip-add" className="label">Add a ZIP code</label>
+            <label htmlFor="zip-add" className="label">Add a {postcodeWordLower(country)}</label>
             <div className="row-8">
-              <input id="zip-add" className="input grow" inputMode="numeric" autoComplete="postal-code" maxLength={5}
-                value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, '').slice(0, 5))}
+              <input id="zip-add" className="input grow" inputMode={postcodeInputMode(country)} autoCapitalize="characters"
+                autoComplete="postal-code" maxLength={12}
+                placeholder={postcodeExample(country) ? `Like ${postcodeExample(country)}` : postcodeWord(country)}
+                value={zip} onChange={(e) => setZip(country === 'US' ? e.target.value.replace(/[^\d-]/g, '').slice(0, 10) : e.target.value.slice(0, 12))}
                 aria-invalid={zipError ? true : undefined} aria-describedby={zipError ? 'zip-error' : undefined} />
               <button className="btn btn-dark" type="submit">Add</button>
             </div>
+            <CountryPicker id="area-country" value={country} onChange={(c) => { setCountry(c); setZipError(null); }} />
           </form>
         )}
         {zipError && <p id="zip-error" className="error" role="alert">{zipError}</p>}

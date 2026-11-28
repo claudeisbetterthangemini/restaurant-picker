@@ -11,6 +11,14 @@ export const supabase = createClient(url || 'http://localhost', key || 'missing'
   global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
 });
 
+// While the international version is being tried out, test copies of the
+// app (anything but the live address) use test copies of the search
+// functions, so the live app keeps the old ones until it's switched over.
+const LIVE_HOST = 'restaurant-picker-beryl.vercel.app';
+export function fnName(name: 'find-places' | 'places-nearby') {
+  return typeof location !== 'undefined' && location.hostname === LIVE_HOST ? name : `${name}-test`;
+}
+
 export type Profile = {
   id: string;
   display_name: string | null;
@@ -25,5 +33,7 @@ export type Profile = {
   lean: string | null;
   budget: number | null;
   areas?: string[];
+  // ISO country code, or null to go by the phone's setting.
+  country?: string | null;
   preferences_saved_at: string | null;
 };
