@@ -180,10 +180,15 @@ async function zipCenter(admin: Admin, key: string, area: Area, budget: Budget):
   const zip = areaKey(area);
   const { data } = await admin.from('zip_centers').select('lat, lng, fetched_at').eq('zip', zip).maybeSingle();
   if (data && Date.now() - Date.parse(data.fetched_at) < DETAIL_TTL_MS) return { lat: data.lat, lng: data.lng };
+  // Postcode areas only first (so M1 is Manchester, not the motorway), then any match.
+  const where = { textQuery: `${area.code}, ${countryName(area.country)}`, pageSize: 1, regionCode: area.country };
   budget.take();
-  const found = await google(key, SEARCH_URL, 'places.location', {
-    textQuery: `${area.code}, ${countryName(area.country)}`, pageSize: 1, regionCode: area.country,
-  });
+  let found = await google(key, SEARCH_URL, 'places.location', { ...where, includedType: 'postal_code', strictTypeFiltering: true })
+    .catch((e) => { if (e instanceof UserError) throw e; return null; });
+  if (typeof found?.places?.[0]?.location?.latitude !== 'number') {
+    budget.take();
+    found = await google(key, SEARCH_URL, 'places.location', where);
+  }
   const loc = found?.places?.[0]?.location;
   if (typeof loc?.latitude !== 'number') return null;
   const center = { lat: loc.latitude, lng: loc.longitude };

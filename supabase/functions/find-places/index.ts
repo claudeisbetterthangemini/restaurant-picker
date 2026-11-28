@@ -117,9 +117,12 @@ async function searchGoogle(
   key: string, zip: string, country: string, mode: string, people: Person[], favorites: string[],
 ): Promise<Place[]> {
   // 1. Where is the ZIP code or postcode?
-  const spots = await googleSearch(key, 'places.location,places.types', {
-    textQuery: `${zip}, ${countryName(country)}`, pageSize: 1, regionCode: country,
-  });
+  // Postcode areas only first, so a short UK code like M1 finds Manchester
+  // and not the M1 motorway; then any match, as before.
+  const where = { textQuery: `${zip}, ${countryName(country)}`, pageSize: 1, regionCode: country };
+  const exact = await googleSearch(key, 'places.location,places.types', { ...where, includedType: 'postal_code', strictTypeFiltering: true })
+    .catch((e) => { if (e instanceof UserError) throw e; return []; });
+  const spots = exact[0]?.location ? exact : await googleSearch(key, 'places.location,places.types', where);
   const center = spots[0]?.location as LatLng | undefined;
   if (!center) throw new UserError(`We couldn't find that ${postcodeWord(country)}. Check it and try again.`);
 
