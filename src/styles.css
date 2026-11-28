@@ -97,6 +97,7 @@ p { margin: 0; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn-primary { background: var(--yellow); color: var(--ink); }
 .btn-dark { background: var(--ink); color: var(--white); }
+.btn-danger { background: var(--danger); color: var(--white); }
 .btn:focus-visible, .chip:focus-visible, .seg:focus-visible, .link-btn:focus-visible {
   outline: 3px solid var(--green);
   outline-offset: 2px;

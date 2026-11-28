@@ -9,13 +9,14 @@ import Feedback from './screens/Feedback';
 import Places from './screens/Places';
 import PlaceDetail from './screens/PlaceDetail';
 import Admin from './screens/Admin';
+import Meals from './screens/Meals';
 import { isAdmin as checkAdmin } from './admin';
 import type { PlaceItem } from './places';
 import { forgetThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 
-type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place' | 'admin';
+type View = 'home' | 'preferences' | 'table' | 'rate' | 'places' | 'place' | 'admin' | 'meals';
 
 // A join link (/?t=CODE) is remembered before anything else runs, so it
 // survives signing in and setting preferences.
@@ -72,7 +73,8 @@ export default function App() {
 
   const userId = session?.user.id;
 
-  const openRate = useCallback((id: string) => { setRateId(id); setView('rate'); window.scrollTo(0, 0); }, []);
+  const [rateBack, setRateBack] = useState<'home' | 'meals'>('home');
+  const openRate = useCallback((id: string) => { setRateBack('home'); setRateId(id); setView('rate'); window.scrollTo(0, 0); }, []);
 
   // Tapping a reminder while the app is already open.
   useEffect(() => {
@@ -179,9 +181,13 @@ export default function App() {
         key={rateId}
         tableId={rateId}
         userId={session.user.id}
-        onDone={() => { setRateId(null); setView('home'); window.scrollTo(0, 0); }}
+        onDone={() => { setRateId(null); setView(rateBack); window.scrollTo(0, 0); }}
       />
     );
+  }
+
+  if (view === 'meals') {
+    return <Meals onRate={(id) => { openRate(id); setRateBack('meals'); }} onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
   }
 
   if (view === 'admin' && admin) {
@@ -233,6 +239,7 @@ export default function App() {
         onRate={openRate}
         onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
         onPlaces={() => { setView('places'); window.scrollTo(0, 0); }}
+        onMeals={() => { setView('meals'); window.scrollTo(0, 0); }}
         isAdmin={admin}
         onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
         onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}

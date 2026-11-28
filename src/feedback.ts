@@ -89,3 +89,16 @@ export async function setReminder(tableId: string, minutes: number): Promise<str
 }
 
 export { matchDishes, sameDish } from './dishmatch';
+
+export type MyMeal = MealToRate & { rated: boolean };
+
+export async function myMeals(): Promise<MyMeal[]> {
+  const { data, error } = await supabase.rpc('my_meals');
+  if (error) throw new Error("We couldn't load your meals. Try again.");
+  return (data ?? []) as MyMeal[];
+}
+
+export async function deleteMeal(tableId: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_meal', { p_table: tableId });
+  if (error) throw new Error("We couldn't delete that meal. Try again.");
+}

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { cleanCode, createTable, joinTable, openTableFor, type TableRow } from '../tables';
 import { customTags, mealsToRate, TAGS, type MealToRate } from '../feedback';
 import { answerTagSuggestion, myTagSuggestions, type TagSuggestion } from '../admin';
+import { DeleteMeal } from './Meals';
 
 type Props = {
   userId: string;
@@ -11,6 +12,7 @@ type Props = {
   onRate: (tableId: string) => void;
   onEditPreferences: () => void;
   onPlaces: () => void;
+  onMeals: () => void;
   onSignOut: () => void;
   isAdmin?: boolean;
   onAdmin?: () => void;
@@ -67,7 +69,7 @@ function TagAsk({ s, label, onDone }: { s: TagSuggestion; label: string; onDone:
   );
 }
 
-export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onSignOut, isAdmin, onAdmin }: Props) {
+export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onMeals, onSignOut, isAdmin, onAdmin }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'start' | 'join' | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -133,6 +135,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
             <p className="muted">{m.mode === 'takeout' ? 'Takeout' : 'Dine-in'} at {m.place_name ?? 'the place your table chose'}, {whenText(m.decided_at)}</p>
           </div>
           <button className="btn btn-primary" onClick={() => onRate(m.table_id)}>Rate it now</button>
+          <DeleteMeal tableId={m.table_id} onDeleted={() => setToRate((list) => list.filter((x) => x.table_id !== m.table_id))} />
         </section>
       ))}
 
@@ -195,6 +198,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
 
       <nav className="footer-links" aria-label="More">
         <button className="link-btn link-strong" onClick={onPlaces}>Places you know</button>
+        <button className="link-btn link-strong" onClick={onMeals}>Your meals</button>
         <button className="link-btn link-strong" onClick={onEditPreferences}>Edit my preferences</button>
         {isAdmin && onAdmin && <button className="link-btn link-strong" onClick={onAdmin}>Admin</button>}
         <button className="link-btn" onClick={onSignOut}>Sign out</button>
