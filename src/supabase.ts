@@ -7,6 +7,8 @@ export const isConfigured = Boolean(url && key);
 
 export const supabase = createClient(url || 'http://localhost', key || 'missing', {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  // Always ask the server, so an iPhone never answers from a stale copy.
+  global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
 });
 
 export type Profile = {

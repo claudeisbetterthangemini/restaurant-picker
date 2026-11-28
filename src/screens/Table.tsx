@@ -24,17 +24,19 @@ export default function TableScreen({ tableId, userId, onHome, onRate }: Props) 
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const seq = useRef(0);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<TableRow['status'] | null> => {
     const mine = ++seq.current;
     try {
       const data = await loadTable(tableId);
-      if (mine !== seq.current) return; // a newer load is on its way
-      if (!data) { setState('missing'); return; }
+      if (mine !== seq.current) return null; // a newer load is on its way
+      if (!data) { setState('missing'); return null; }
       setTable(data.table);
       setMembers(data.members);
       setState('ready');
+      return data.table.status;
     } catch {
       if (mine === seq.current) setState((s) => (s === 'ready' ? s : 'error'));
+      return null;
     }
   }, [tableId]);
 
@@ -73,7 +75,7 @@ type ViewProps = {
   userId: string;
   isHost: boolean;
   onHome: () => void;
-  reload: () => Promise<void>;
+  reload: () => Promise<TableRow['status'] | null>;
 };
 
 function Avatar({ name, index }: { name: string; index: number }) {
@@ -334,6 +336,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   const [picks, setLocal] = useState<string[]>(() => memberPicks(me));
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [deciding, setDeciding] = useState(false);
   const saving = useRef(false);
   const { info, refresh } = useTableInfo(table.id, matches.map((m) => m.place_id).join('|'));
 
@@ -352,14 +355,24 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
     setLocal(next);
     setError(null);
     saving.current = true;
+    const finishing = next.length >= maxPicks;
+    if (finishing && solo) setDeciding(true);
     try {
       await setPicks(table.id, next);
     } catch (e) {
       setError((e as Error).message);
+      setDeciding(false);
     } finally {
       saving.current = false;
-      reload();
     }
+    // When the last pick is in, keep loading until the table has moved on,
+    // so nobody is left looking at their own pick wondering what to press.
+    for (let i = 0; i < 6; i++) {
+      const status = await reload();
+      if (!finishing || status !== 'picking') break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    setDeciding(false);
   }
 
   const done = (m: Member) => memberPicks(m).length >= Math.max(maxPicks, 1);
@@ -368,7 +381,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   const names = members.map((m) => m.display_name);
 
   let status = solo
-    ? 'Choose the place you want.'
+    ? (deciding ? 'Got it. Opening your choice…' : 'Choose the place you want. One tap and you’re done.')
     : `Choose your 1st pick. You get ${numberWord(maxPicks).toLowerCase()} picks.`;
   if (!solo && picks.length > 0 && picks.length < maxPicks) {
     status = `Now choose your ${ORDINAL[picks.length]} pick. Tap a pick again to undo it.`;
