@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { fnName, supabase } from './supabase';
 
 // "Places you know": your areas, the places you've tried, and what you know
 // about each one.
