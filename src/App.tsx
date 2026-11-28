@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { isConfigured, supabase, type Profile } from './supabase';
 import SignIn from './screens/SignIn';
@@ -124,6 +124,44 @@ export default function App() {
       .then((id) => { saveTable(id); setTableId(id); setView('table'); setJoinError(null); })
       .catch((e: Error) => { setJoinError(`Couldn't join table ${code}: ${e.message}`); setView('home'); });
   }, [ready]);
+
+  // Android's Back button (and a back swipe) steps back inside the app instead
+  // of closing it. While a screen other than Home is open there's one extra
+  // history entry; going back pops it and runs that screen's own Back.
+  const goHome = () => { setView('home'); window.scrollTo(0, 0); };
+  let back: (() => void) | null = null;
+  let backKey = '';
+  if (session && profile?.preferences_saved_at) {
+    if (view === 'preferences') back = goHome;
+    else if (view === 'rate' && rateId) back = () => { setRateId(null); setView(rateBack); window.scrollTo(0, 0); };
+    else if (view === 'meals') back = goHome;
+    else if (view === 'admin' && admin) back = goHome;
+    else if (view === 'place' && place) back = () => { setView('places'); window.scrollTo(0, 0); };
+    else if (view === 'places' || view === 'place') back = goHome;
+    else if (view === 'table' && tableId) back = () => { saveTable(null); goHome(); };
+    if (back) backKey = view;
+  }
+  const backRef = useRef<(() => void) | null>(null);
+  backRef.current = back;
+  const skipPop = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      if (skipPop.current) { skipPop.current = false; return; }
+      backRef.current?.();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    const st = window.history.state as { rpBack?: boolean } | null;
+    if (backKey) {
+      if (!st?.rpBack) window.history.pushState({ rpBack: true }, '');
+    } else if (st?.rpBack) {
+      // Back on Home by the app's own button: drop the extra entry quietly.
+      skipPop.current = true;
+      window.history.back();
+    }
+  }, [backKey]);
 
   if (!isConfigured) {
     return (

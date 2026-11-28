@@ -6,6 +6,7 @@ import appConfig from './app.config.json';
 // and writes the web app manifest, so renaming the app is a one-file change.
 function appShell(): Plugin {
   const manifest = {
+    id: '/',
     name: appConfig.name,
     short_name: appConfig.shortName,
     description: appConfig.description,

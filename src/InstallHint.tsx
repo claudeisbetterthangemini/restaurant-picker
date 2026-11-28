@@ -1,37 +1,35 @@
-import { useState } from 'react';
-
-function isIos() {
-  const ua = navigator.userAgent;
-  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Mac') && 'ontouchend' in document);
-}
-
-function isStandalone() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-// Chrome, Firefox, Edge and in-app browsers on iPhone can't add web apps to the Home Screen the way Safari does.
-function isOtherIosBrowser() {
-  return /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest/.test(
-    navigator.userAgent,
-  );
-}
+import { useEffect, useState } from 'react';
+import {
+  canPromptInstall,
+  isAndroid,
+  isAndroidChrome,
+  isIos,
+  isOtherIosBrowser,
+  isStandalone,
+  justInstalled,
+  onInstallChange,
+  promptInstall,
+} from './install';
 
 const DISMISS_KEY = 'install-hint-dismissed';
 
+function startsHidden() {
+  if (isStandalone() || !(isIos() || isAndroid())) return true;
+  try {
+    return localStorage.getItem(DISMISS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function InstallHint() {
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return isStandalone() || !isIos() || localStorage.getItem(DISMISS_KEY) === '1';
-    } catch {
-      return isStandalone() || !isIos();
-    }
-  });
+  const [hidden, setHidden] = useState(startsHidden);
   const [copied, setCopied] = useState(false);
-  if (hidden) return null;
-  const otherBrowser = isOtherIosBrowser();
+  const [, rerender] = useState(0);
+  useEffect(() => onInstallChange(() => rerender((n) => n + 1)), []);
+
+  if (hidden || justInstalled()) return null;
+
   const copyLink = () => {
     const url = window.location.origin + '/';
     const done = () => setCopied(true);
@@ -41,22 +39,54 @@ export default function InstallHint() {
       window.prompt('Copy this link:', url);
     }
   };
+  const copyButton = (
+    <button className="link-btn inline-link" onClick={copyLink}>
+      {copied ? 'Copied' : 'Copy the link'}
+    </button>
+  );
+  const pictures = <a href="/setup/">Show me, with pictures</a>;
+
+  let body;
+  if (isIos()) {
+    body = isOtherIosBrowser() ? (
+      <p>
+        <strong>Open this in Safari to install the app.</strong> Only Safari can add it to your Home Screen. Copy the
+        link, open <strong>Safari</strong>, tap the address bar and paste. {copyButton}
+      </p>
+    ) : (
+      <p>
+        <strong>Install the app:</strong> tap the Share button, then <strong>Add to Home Screen</strong>. Then open it
+        from your home screen and sign in there. {pictures}
+      </p>
+    );
+  } else if (canPromptInstall()) {
+    body = (
+      <p>
+        <strong>Install the app</strong> so it opens from your home screen like any other app.{' '}
+        <button className="link-btn inline-link" onClick={() => promptInstall()}>
+          Install
+        </button>
+      </p>
+    );
+  } else if (isAndroidChrome()) {
+    body = (
+      <p>
+        <strong>Install the app:</strong> tap the three dots <strong>⋮</strong> at the top right, then{' '}
+        <strong>Add to Home screen</strong> (or <strong>Install app</strong>). {pictures}
+      </p>
+    );
+  } else {
+    body = (
+      <p>
+        <strong>Open this in Chrome to install the app.</strong> Copy the link, open <strong>Chrome</strong>, tap the
+        address bar and paste. {copyButton}
+      </p>
+    );
+  }
+
   return (
-    <aside className="install-hint" aria-label="Add to Home Screen">
-      {otherBrowser ? (
-        <p>
-          <strong>Open this in Safari to install the app.</strong> Only Safari can add it to your Home Screen. Copy the
-          link, open <strong>Safari</strong>, tap the address bar and paste.{' '}
-          <button className="link-btn inline-link" onClick={copyLink}>
-            {copied ? 'Copied' : 'Copy the link'}
-          </button>
-        </p>
-      ) : (
-        <p>
-          <strong>Install the app:</strong> tap the Share button, then <strong>Add to Home Screen</strong>. Then open it
-          from your home screen and sign in there. <a href="/setup/">Show me, with pictures</a>
-        </p>
-      )}
+    <aside className="install-hint" aria-label="Install the app">
+      {body}
       <button
         className="link-btn"
         onClick={() => {

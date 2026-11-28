@@ -1,6 +1,6 @@
 // Minimal service worker: lets the app install and open offline to its last
 // version. Pages are fetched fresh when online; built assets are cached.
-const CACHE = 'app-v3';
+const CACHE = 'app-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
@@ -61,7 +61,7 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png', // Android shows this small, in one colour
       data: { url: data.url || '/' },
     })
   );

@@ -2,9 +2,13 @@
 
 A web app for picking a restaurant together with friends and family. People add it to their phone's home screen, where it opens like an app.
 
-To invite someone, text them the setup guide at `/setup` (https://restaurant-picker-beryl.vercel.app/setup). It walks through adding the app to an iPhone's Home Screen with pictures, and Add to Home Screen works right from that page.
+To invite someone, text them the setup guide at `/setup` (https://restaurant-picker-beryl.vercel.app/setup). It walks through adding the app to the Home Screen with pictures, with separate steps for iPhone (Safari) and Android (Chrome); it picks the right ones for the phone, and there's an iPhone/Android switch at the top. Add to Home Screen works right from that page. `?os=android` or `?os=ios` forces one set of steps.
 
 The name is a placeholder. To rename the app, change `app.config.json` (name, short name, colours) and the icons in `public/icons/`.
+
+## Android
+
+The same link works in Chrome on Android. Chrome's install prompt is caught (`src/install.ts`) and offered as an Install button in the app's banner; otherwise the banner points to the ⋮ menu. Android's Back button steps back inside the app instead of closing it. Notifications use a one-colour badge icon (`public/icons/badge-96.png`).
 
 ## Stack
 
@@ -46,7 +50,7 @@ Sign in on two phones (or a phone and a computer). One person taps Start a table
 
 ## After the meal
 
-When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in decision, 1 hour after takeout. Each person can change it to 1, 1½ or 2 hours, or none, on the decision screen. On iPhone, notifications only work in the app opened from the Home Screen (iOS 16.4 or later), after tapping Allow. The reminder opens the feedback form: food and experience ratings, dishes (shared per place, with typo matching), would you go again, quick tags, whether the options were good, and a private note. Home shows a Rate your meal card for a week.
+When a table decides, everyone at it gets a reminder: 1½ hours after a dine-in decision, 1 hour after takeout. Each person can change it to 1, 1½ or 2 hours, or none, on the decision screen. On iPhone, notifications only work in the app opened from the Home Screen (iOS 16.4 or later), after tapping Allow. On Android they work in Chrome and in the installed app. The reminder opens the feedback form: food and experience ratings, dishes (shared per place, with typo matching), would you go again, quick tags, whether the options were good, and a private note. Home shows a Rate your meal card for a week.
 
 ## Stages
 

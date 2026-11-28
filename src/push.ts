@@ -1,7 +1,9 @@
 import { supabase } from './supabase';
+import { isIos, isStandalone } from './install';
 
 // Phone notifications for "rate your meal" reminders. On iPhone they only work
-// in the app opened from the Home Screen (iOS 16.4 or later).
+// in the app opened from the Home Screen (iOS 16.4 or later). On Android they
+// work in Chrome and in the installed app.
 
 export type PushState =
   | 'on'            // this phone gets notifications
@@ -10,17 +12,7 @@ export type PushState =
   | 'needs-install' // iPhone in Safari: add to Home Screen first
   | 'unsupported';  // this browser can't do it
 
-function isIos() {
-  const ua = navigator.userAgent;
-  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Mac') && 'ontouchend' in document);
-}
-
-export function isStandalone() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
+export { isStandalone };
 
 function supported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

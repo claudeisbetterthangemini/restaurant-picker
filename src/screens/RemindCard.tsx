@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { myReminder, setReminder, type Reminder } from '../feedback';
 import { pushState, sendTestNotification, turnOnPush, type PushState } from '../push';
 import type { TableRow } from '../tables';
+import { isAndroid, isStandalone } from '../install';
 
 const OPTIONS = [
   { minutes: 60, label: 'In 1 hour' },
@@ -119,7 +120,13 @@ export default function RemindCard({ table, userId, onRate }: Props) {
         </p>
       )}
       {!rated && push === 'blocked' && (
-        <p className="hint">Notifications are turned off for this app. To get the reminder on this phone, allow them in your phone's Settings under Notifications.</p>
+        <p className="hint">
+          {!isAndroid()
+            ? "Notifications are turned off for this app. To get the reminder on this phone, allow them in your phone's Settings under Notifications."
+            : isStandalone()
+              ? `Notifications are turned off for this app. To get the reminder, open your phone's Settings, tap Apps, find ${__APP_NAME__} and turn on Notifications.`
+              : 'Notifications are turned off for this site. To get the reminder, tap the icon just left of the web address, then turn on Notifications.'}
+        </p>
       )}
       {!rated && push === 'needs-install' && (
         <p className="hint">To get the reminder as a notification, add this app to your Home Screen and open it from there.</p>

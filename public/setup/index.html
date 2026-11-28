@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Restaurant Picker: setup guide</title>
-<meta name="description" content="How to put Restaurant Picker on your iPhone, one picture at a time." />
+<meta name="description" content="How to put Restaurant Picker on your iPhone or Android phone, one picture at a time." />
 <meta name="theme-color" content="#0E5A47" />
 <meta name="color-scheme" content="only light" />
 <!-- These make "Add to Home Screen" from this page save the app itself. -->
@@ -236,6 +236,48 @@ h3 { font-family: var(--display); font-size: 25px; line-height: 1.2; margin: 0; 
 .linkcard .lc-t { padding: 8px 12px; font-size: 12.5px; font-weight: 600; }
 .linkcard .lc-u { padding: 0 12px 8px; font-size: 11px; color: var(--ios-gray); }
 
+/* Which phone: iPhone or Android. Each part marked data-os shows for one only. */
+body.os-ios [data-os="android"], body.os-android [data-os="ios"] { display: none !important; }
+.pick-phone { background: var(--white); border: 1px solid var(--line-soft); border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pick-phone p { font-weight: 700; }
+.pick-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pick-btns button { font: inherit; font-weight: 700; font-size: 20px; padding: 14px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--white); color: var(--ink); cursor: pointer; }
+.pick-btns button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--white); }
+
+/* Android look for the drawn phones: a small round camera instead of the island */
+body.os-android .island { width: 14px; height: 14px; border-radius: 50%; top: 15px; }
+body.os-android .homebar { width: 92px; height: 4px; }
+body.os-android .status { padding: 6px 22px 0 24px; }
+body.os-android .app img, body.os-android .app i { border-radius: 50%; }
+.droid-blue { color: #0B57D0; }
+/* Chrome on Android: address bar at the top */
+.cbar { position: absolute; top: 42px; left: 0; right: 0; height: 48px; display: flex; gap: 8px; align-items: center; padding: 0 8px 0 12px; background: #FFFFFF; z-index: 8; border-bottom: 1px solid #E3E3E3; }
+.cbar .c-ico { flex: none; width: 26px; height: 26px; display: grid; place-items: center; font-size: 17px; color: #333; }
+.cbar .c-addr { flex: 1; height: 34px; border-radius: 17px; background: #EEF0F3; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; color: #111; overflow: hidden; white-space: nowrap; }
+.cbar .c-tabs { flex: none; width: 19px; height: 19px; border: 2px solid #333; border-radius: 5px; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.cbar .c-dots { flex: none; width: 26px; height: 34px; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #222; line-height: 1; }
+.web-under-cbar { top: 90px; }
+.cmenu { position: absolute; top: 48px; right: 6px; width: 206px; background: #FFFFFF; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); z-index: 10; padding: 4px 0; }
+.cmenu .icons { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #E8E8E8; }
+.cmenu .icons span { width: 18px; height: 18px; border-radius: 4px; background: #DADCE0; }
+.cmenu .crow { display: flex; align-items: center; gap: 12px; padding: 11px 16px; font-size: 14.5px; }
+.cmenu .crow .ph:first-child { width: 18px; flex: none; height: 18px; border-radius: 4px; }
+.addhome { flex: none; width: 18px; height: 20px; border: 2px solid #333; border-radius: 4px; display: grid; place-items: center; font-weight: 700; font-size: 13px; line-height: 1; }
+.adialog { position: absolute; left: 22px; right: 22px; top: 170px; background: #F3F3F7; border-radius: 26px; z-index: 10; padding: 22px 20px 16px; display: flex; flex-direction: column; gap: 16px; font-family: Roboto, Inter, system-ui, sans-serif; }
+.adialog .ad-t { font-size: 20px; color: #1F1F1F; }
+.adialog .ad-app { display: flex; gap: 12px; align-items: center; }
+.adialog .ad-app img { width: 44px; height: 44px; border-radius: 50%; }
+.adialog .ad-name { font-size: 15px; font-weight: 500; }
+.adialog .ad-url { font-size: 11.5px; color: #5F6368; }
+.adialog .ad-btns { display: flex; justify-content: flex-end; gap: 26px; padding: 6px 8px 0; font-size: 15px; font-weight: 600; }
+.droid-perm { position: absolute; left: 18px; right: 18px; top: 110px; background: #F3F3F7; border-radius: 26px; z-index: 10; padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 14px; text-align: center; font-family: Roboto, Inter, system-ui, sans-serif; }
+.droid-perm .dp-bell { margin: 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #D3E3FD; display: grid; place-items: center; font-size: 15px; }
+.droid-perm .dp-t { font-size: 15px; line-height: 1.3; color: #1F1F1F; }
+.droid-perm .dp-b { display: flex; flex-direction: column; gap: 8px; }
+.droid-perm .dp-b div { background: #D3E3FD; color: #041E49; border-radius: 20px; padding: 10px; font-size: 14px; font-weight: 600; }
+.droid-wall { position: absolute; inset: 0; background: linear-gradient(170deg, #5E7F6E 0%, #8FAF9A 50%, #D9D2B8 100%); }
+.droid-search { position: absolute; left: 18px; right: 18px; bottom: 30px; height: 42px; border-radius: 21px; background: rgba(255,255,255,0.85); z-index: 2; }
+
 /* Print copy and picture-only views */
 @media print {
   body { font-size: 15pt; background: white; }
@@ -260,7 +302,7 @@ body.shot .tap { animation: none; }
   </header>
 
   <section data-shot="intro" style="display:flex;flex-direction:column;gap:12px">
-    <h1>Put Restaurant Picker on your iPhone</h1>
+    <h1>Put Restaurant Picker on your <span data-os="ios">iPhone</span><span data-os="android">Android phone</span></h1>
     <p class="lead">One small step at a time, with a picture for each. It takes about 10 minutes.</p>
   </section>
 
@@ -269,10 +311,23 @@ body.shot .tap { animation: none; }
     <p>You're in Chrome or another app, and the Home Screen steps only work in Safari. Copy this page's link, open <b>Safari</b> (the compass app), tap the address bar and paste it.</p>
     <button type="button" class="btn-copy" id="copy-link">Copy the link</button>
   </div>
-  <div id="not-iphone" class="banner banner-info">
-    <strong>This guide is for iPhone.</strong>
-    <p>You can read it here, but do the steps on your iPhone. Text yourself this page's link and open it there.</p>
+  <div id="not-chrome" class="banner banner-warn" role="alert">
+    <strong>One thing first: open this page in Chrome.</strong>
+    <p>You're in another browser or app, and these steps are for <b>Chrome</b>, the round red, yellow and green app. Copy this page's link, open <b>Chrome</b>, tap the address bar at the top and paste it.</p>
+    <button type="button" class="btn-copy" id="copy-link-android">Copy the link</button>
   </div>
+  <div id="not-phone" class="banner banner-info">
+    <strong>Do these steps on your phone.</strong>
+    <p>You can read the guide here, but the steps happen on your phone. Text yourself this page's link and open it there.</p>
+  </div>
+
+  <section class="pick-phone no-print" aria-label="Which phone do you have?">
+    <p>Which phone do you have?</p>
+    <div class="pick-btns">
+      <button type="button" data-pick="ios" aria-pressed="true">iPhone</button>
+      <button type="button" data-pick="android" aria-pressed="false">Android</button>
+    </div>
+  </section>
 
   <section class="calm" data-shot="intro">
     <h2 style="font-size:24px">Good to know</h2>
@@ -285,19 +340,21 @@ body.shot .tap { animation: none; }
   <section class="need" data-shot="intro">
     <h2 style="font-size:24px">What you need</h2>
     <ul>
-      <li><span class="tick">✓</span> Your iPhone</li>
-      <li><span class="tick">✓</span> Your email address, and a way to read your email on the iPhone</li>
-      <li><span class="tick">✓</span> This page, open in Safari (the compass app)</li>
+      <li data-os="ios"><span class="tick">✓</span> Your iPhone</li>
+      <li data-os="android"><span class="tick">✓</span> Your Android phone</li>
+      <li><span class="tick">✓</span> Your email address, and a way to read your email on the <span data-os="ios">iPhone</span><span data-os="android">phone</span></li>
+      <li data-os="ios"><span class="tick">✓</span> This page, open in Safari (the compass app)</li>
+      <li data-os="android"><span class="tick">✓</span> This page, open in Chrome (the round red, yellow and green app)</li>
     </ul>
   </section>
 
   <!-- ================= PART 1 ================= -->
-  <div class="part-head" data-shot="s1">
+  <div class="part-head" data-shot="s1" data-os="ios">
     <span class="part-label">Part 1 of 3</span>
     <h2>Put the app on your Home Screen</h2>
   </div>
 
-  <article class="step" data-shot="s1">
+  <article class="step" data-os="ios" data-shot="s1">
     <div class="step-top"><span class="num">1</span><h3>Open the link in Safari</h3></div>
     <p class="say">Tap the link in the text message you got. It should open in <b>Safari</b>, the iPhone's web browser (the compass icon).</p>
     <div class="pic">
@@ -319,7 +376,7 @@ body.shot .tap { animation: none; }
     <p class="tip"><b>Opened in Chrome or another app?</b> The next steps only work in Safari. Copy the link (in Chrome, tap the Share button at the top right of the address bar, then <b>Copy</b>). Then open <b>Safari</b>, tap the address bar and paste.</p>
   </article>
 
-  <article class="step" data-shot="s2">
+  <article class="step" data-os="ios" data-shot="s2">
     <div class="step-top"><span class="num">2</span><h3>Tap the three dots at the bottom</h3></div>
     <p class="say">At the very bottom of the screen, on the right, there's a round button with three dots: <b>•••</b>. Tap it.</p>
     <div class="pic">
@@ -344,7 +401,7 @@ body.shot .tap { animation: none; }
     <p class="tip"><b>Don't see the dots?</b> Some iPhones show a <b>Share</b> button instead: a square with an arrow pointing up. If you see that, tap it and skip to step 4.</p>
   </article>
 
-  <article class="step" data-shot="s3">
+  <article class="step" data-os="ios" data-shot="s3">
     <div class="step-top"><span class="num">3</span><h3>Tap “Share”</h3></div>
     <p class="say">A small menu pops up. Tap <b>Share</b>. It has a square with an arrow pointing up.</p>
     <div class="pic">
@@ -371,7 +428,7 @@ body.shot .tap { animation: none; }
     <p class="tip">The other lines in the menu don't matter. Only <b>Share</b>.</p>
   </article>
 
-  <article class="step" data-shot="s4">
+  <article class="step" data-os="ios" data-shot="s4">
     <div class="step-top"><span class="num">4</span><h3>Tap “Add to Home Screen”</h3></div>
     <p class="say">A panel slides up from the bottom. <b>Slide it up with your finger</b> to see more, then tap <b>Add to Home Screen</b>. It has a square with a plus sign.</p>
     <div class="pic">
@@ -399,7 +456,7 @@ body.shot .tap { animation: none; }
     <p class="tip"><b>Can't find it?</b> Keep sliding the list up. On some iPhones you tap <b>View More</b> or <b>Edit Actions</b> first, and it's in that longer list.</p>
   </article>
 
-  <article class="step" data-shot="s5">
+  <article class="step" data-os="ios" data-shot="s5">
     <div class="step-top"><span class="num">5</span><h3>Tap “Add” in the top right</h3></div>
     <p class="say">You'll see the green app picture, and the name is already filled in as <b>Restaurant Picker</b>, so there's nothing to type. Leave everything as it is, and tap the word <b>Add</b> in the top right corner.</p>
     <div class="pic">
@@ -417,7 +474,7 @@ body.shot .tap { animation: none; }
     <p class="tip">If there's an <b>Open as Web App</b> switch, leave it <b>on</b> (green). If you don't see that switch, that's fine too.</p>
   </article>
 
-  <article class="step" data-shot="s6">
+  <article class="step" data-os="ios" data-shot="s6">
     <div class="step-top"><span class="num">6</span><h3>Find the new green icon and tap it</h3></div>
     <p class="say">Your iPhone jumps to the Home Screen. Look for the green icon with a yellow circle, labeled <b>Restaurant Picker</b> (the name may be cut short). Tap it to open the app.</p>
     <div class="pic">
@@ -437,6 +494,141 @@ body.shot .tap { animation: none; }
     </div>
     <p class="tip"><b>Can't see it?</b> New icons go at the end, so swipe left across the screen to the last page. Or touch the middle of the Home Screen, pull down, and type <b>Restaurant Picker</b>.</p>
     <p class="done">From now on, always open the app from this icon. You can close Safari.</p>
+  </article>
+
+  <!-- ================= PART 1 (Android) ================= -->
+  <div class="part-head" data-shot="a1" data-os="android">
+    <span class="part-label">Part 1 of 3</span>
+    <h2>Put the app on your Home screen</h2>
+  </div>
+
+  <article class="step" data-os="android" data-shot="a1">
+    <div class="step-top"><span class="num">1</span><h3>Open the link in Chrome</h3></div>
+    <p class="say">Tap the link in the text message you got. It should open in <b>Chrome</b>, the web browser with the round red, yellow and green icon.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="msgs">
+          <div class="who">Messages</div>
+          <div class="bubble">Here's that app for picking restaurants. Tap the link!</div>
+          <div class="linkcard" data-hit="wide" data-label="Tap the link" data-pos="below">
+            <div class="lc-img"><img src="/icons/apple-touch-icon.png" alt="" /></div>
+            <div class="lc-t">Restaurant Picker: setup guide</div>
+            <div class="lc-u">restaurant-picker-beryl.vercel.app</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Opened in another browser?</b> The next steps are for Chrome. Copy the link, open <b>Chrome</b>, tap the address bar at the top and paste.</p>
+  </article>
+
+  <article class="step" data-os="android" data-shot="a2">
+    <div class="step-top"><span class="num">2</span><h3>Tap the three dots at the top</h3></div>
+    <p class="say">At the top right of the screen, next to the web address, there are three dots in a column: <b>⋮</b>. Tap them.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="cbar">
+          <span class="c-ico">⌂</span>
+          <span class="c-addr">restaurant-picker-beryl…</span>
+          <span class="c-tabs">1</span>
+          <span class="c-dots" data-hit="round" data-label="Tap the dots" data-pos="below">⋮</span>
+        </div>
+        <div class="web web-under-cbar">
+          <div class="w-brand"><img src="/icons/apple-touch-icon.png" alt="" />Restaurant Picker</div>
+          <div class="w-h" style="margin-top:56px">Put Restaurant Picker on your Android phone</div>
+          <div class="w-bar" style="width:92%"></div><div class="w-bar" style="width:70%"></div>
+          <div class="w-green"></div>
+          <div class="w-card"></div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Don't see the dots?</b> Slide the page down a little, and the bar with the web address comes back at the top.</p>
+  </article>
+
+  <article class="step" data-os="android" data-shot="a3">
+    <div class="step-top"><span class="num">3</span><h3>Tap “Add to Home screen”</h3></div>
+    <p class="say">A menu opens. Slide it up if you need to, and tap <b>Add to Home screen</b>. On some phones it says <b>Install app</b> instead. Tap that.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="cbar">
+          <span class="c-ico">⌂</span>
+          <span class="c-addr">restaurant-picker-beryl…</span>
+          <span class="c-tabs">1</span>
+          <span class="c-dots">⋮</span>
+        </div>
+        <div class="web web-under-cbar">
+          <div class="w-brand"><img src="/icons/apple-touch-icon.png" alt="" />Restaurant Picker</div>
+          <div class="w-bar" style="width:92%;margin-top:20px"></div><div class="w-bar" style="width:70%"></div>
+          <div class="w-green"></div>
+        </div>
+        <div class="dim"></div>
+        <div class="cmenu">
+          <div class="icons"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="crow"><span class="ph"></span><span class="ph" style="width:80px"></span></div>
+          <div class="crow"><span class="ph"></span><span class="ph" style="width:110px"></span></div>
+          <div class="crow"><span class="ph"></span><span class="ph" style="width:70px"></span></div>
+          <div class="crow"><span class="ph"></span><span class="ph" style="width:95px"></span></div>
+          <div class="crow" data-hit="wide" data-label="Tap Add to Home screen" data-pos="below"><span class="addhome">+</span><b>Add to Home screen</b></div>
+          <div class="crow"><span class="ph"></span><span class="ph" style="width:85px"></span></div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">The other lines in the menu don't matter. Only <b>Add to Home screen</b> or <b>Install app</b>.</p>
+  </article>
+
+  <article class="step" data-os="android" data-shot="a4">
+    <div class="step-top"><span class="num">4</span><h3>Tap “Install”</h3></div>
+    <p class="say">A box pops up with the green app picture and the name <b>Restaurant Picker</b>. There's nothing to type. Tap <b>Install</b>.</p>
+    <div class="pic">
+      <div class="phone phone-short"><div class="scr">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="cbar">
+          <span class="c-ico">⌂</span>
+          <span class="c-addr">restaurant-picker-beryl…</span>
+          <span class="c-tabs">1</span>
+          <span class="c-dots">⋮</span>
+        </div>
+        <div class="dim"></div>
+        <div class="adialog" style="top:120px">
+          <div class="ad-t">Install app</div>
+          <div class="ad-app"><img src="/icons/icon-maskable-512.png" alt="" /><div><div class="ad-name">Restaurant Picker</div><div class="ad-url">restaurant-picker-beryl.vercel.app</div></div></div>
+          <div class="ad-btns"><span class="droid-blue">Cancel</span><span class="droid-blue" data-hit="round" data-label="Tap Install" data-pos="below">Install</span></div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="tip">If it asks you to choose between <b>Install</b> and <b>Create shortcut</b>, choose <b>Install</b>. If your phone then asks to add it to the Home screen, tap <b>Add</b>.</p>
+  </article>
+
+  <article class="step" data-os="android" data-shot="a5">
+    <div class="step-top"><span class="num">5</span><h3>Find the new green icon and tap it</h3></div>
+    <p class="say">Go to your Home screen. Look for the round green icon with a yellow circle, labeled <b>Restaurant Picker</b> (the name may be cut short). Tap it to open the app.</p>
+    <div class="pic">
+      <div class="phone"><div class="scr">
+        <div class="droid-wall"></div>
+        <div class="island"></div>
+        <div class="status" style="color:white"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
+        <div class="grid">
+          <div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div>
+          <div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div><div class="app"><i></i><b></b></div>
+          <div class="app"><i></i><b></b></div>
+          <div class="app" data-hit="round" data-label="Tap the icon" data-pos="below"><img src="/icons/icon-maskable-512.png" alt="" /><span class="lbl">Restaurant Picker</span></div>
+        </div>
+        <div class="droid-search"></div>
+        <div class="homebar" style="background:white"></div>
+      </div></div>
+    </div>
+    <p class="tip"><b>Can't see it?</b> It can take a few seconds to appear. If it's not on the Home screen, slide up from the bottom of the Home screen to see all your apps, and look under <b>R</b>.</p>
+    <p class="done">From now on, always open the app from this icon. You can close Chrome.</p>
   </article>
 
   <!-- ================= PART 2 ================= -->
@@ -464,7 +656,7 @@ body.shot .tap { animation: none; }
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip">Use an email you can open on this iPhone. Check the spelling before you tap.</p>
+    <p class="tip">Use an email you can open on this <span data-os="ios">iPhone</span><span data-os="android">phone</span>. Check the spelling before you tap.</p>
   </article>
 
   <article class="step" data-shot="s8">
@@ -483,13 +675,15 @@ body.shot .tap { animation: none; }
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip"><b>Not there after 2 minutes?</b> Look in your <b>Junk</b> or <b>Spam</b> folder. If you find it there, mark it <b>Not Junk</b> so the next one arrives normally.</p>
+    <p class="tip" data-os="ios"><b>Not there after 2 minutes?</b> Look in your <b>Junk</b> or <b>Spam</b> folder. If you find it there, mark it <b>Not Junk</b> so the next one arrives normally.</p>
+    <p class="tip" data-os="android"><b>Not there after 2 minutes?</b> Look in your <b>Spam</b> folder. If you find it there, tap <b>Report not spam</b> so the next one arrives normally.</p>
     <p class="tip">The numbers in these pictures are only examples. Use the ones in <b>your</b> email.</p>
   </article>
 
   <article class="step" data-shot="s9">
     <div class="step-top"><span class="num">9</span><h3>Go back to Restaurant Picker and type the code</h3></div>
-    <p class="say">Swipe up from the bottom edge to go to the Home Screen, then tap the <b>Restaurant Picker</b> icon again. Type the 6 numbers and tap <b>Sign in</b>.</p>
+    <p class="say" data-os="ios">Swipe up from the bottom edge to go to the Home Screen, then tap the <b>Restaurant Picker</b> icon again. Type the 6 numbers and tap <b>Sign in</b>.</p>
+    <p class="say" data-os="android">Go to your Home screen (swipe up from the bottom edge, or tap the Home button), then tap the <b>Restaurant Picker</b> icon again. Type the 6 numbers and tap <b>Sign in</b>.</p>
     <div class="pic">
       <div class="phone"><div class="scr">
         <div class="island"></div>
@@ -504,13 +698,13 @@ body.shot .tap { animation: none; }
           </div>
         </div>
         <div class="kbd">
-          <div class="qt" data-hit="wide" data-label="The code may appear here" data-pos="above"><span class="from">From Mail</span><span class="codebig">482913</span></div>
+          <div class="qt" data-os="ios" data-hit="wide" data-label="The code may appear here" data-pos="above"><span class="from">From Mail</span><span class="codebig">482913</span></div>
           <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span style="background:transparent;box-shadow:none"></span><span>0</span><span style="background:transparent;box-shadow:none">⌫</span></div>
         </div>
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip"><b>Shortcut:</b> your iPhone may offer the code just above the keyboard, as in the picture. If it does, tap it and the numbers fill in for you.</p>
+    <p class="tip" data-os="ios"><b>Shortcut:</b> your iPhone may offer the code just above the keyboard, as in the picture. If it does, tap it and the numbers fill in for you.</p>
     <p class="tip">If you asked for more than one code, use the <b>newest</b> email. Each new one replaces the one before.</p>
   </article>
 
@@ -602,7 +796,8 @@ body.shot .tap { animation: none; }
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip">Typing the code in the app is the surest way. A link opens in Safari, which may ask you to sign in again.</p>
+    <p class="tip" data-os="ios">Typing the code in the app is the surest way. A link opens in Safari, which may ask you to sign in again.</p>
+    <p class="tip" data-os="android">Or tap the link they sent. It opens the same table.</p>
   </article>
 
   <article class="step" data-shot="e2">
@@ -612,22 +807,27 @@ body.shot .tap { animation: none; }
 
   <article class="step" data-shot="e3">
     <div class="step-top"><span class="num" style="background:var(--green-tint)">C</span><h3>Say “Allow” to reminders</h3></div>
-    <p class="say">After the group chooses, the app can remind you to rate the meal. Tap <b>Turn on notifications</b>. When your iPhone asks, tap <b>Allow</b>.</p>
+    <p class="say">After the group chooses, the app can remind you to rate the meal. Tap <b>Turn on notifications</b>. When your <span data-os="ios">iPhone</span><span data-os="android">phone</span> asks, tap <b>Allow</b>.</p>
     <div class="pic">
       <div class="phone phone-short"><div class="scr">
         <div class="island"></div>
         <div class="status"><span>9:41</span><span class="bars">▮▮▮ ◔</span></div>
         <div class="app-scr"><div class="a-card"><div class="a-ct">Remind me to rate it</div><div class="a-btn a-btn-dark">Turn on notifications</div></div></div>
         <div class="dim"></div>
-        <div class="alert" style="top:130px">
+        <div class="alert" data-os="ios" style="top:130px">
           <div class="at">“Restaurant Picker” Would Like to Send You Notifications</div>
           <div class="ab">Notifications may include alerts, sounds and icon badges.</div>
           <div class="abtns"><div>Don't Allow</div><div data-hit="wide" data-label="Tap Allow" data-pos="below">Allow</div></div>
         </div>
+        <div class="droid-perm" data-os="android">
+          <div class="dp-bell">🔔</div>
+          <div class="dp-t">Allow <b>Restaurant Picker</b> to send you notifications?</div>
+          <div class="dp-b"><div data-hit="wide" data-label="Tap Allow" data-pos="below">Allow</div><div>Don't allow</div></div>
+        </div>
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip">Reminders only work when you open the app from the <b>Restaurant Picker</b> icon, not from Safari.</p>
+    <p class="tip" data-os="ios">Reminders only work when you open the app from the <b>Restaurant Picker</b> icon, not from Safari.</p>
   </article>
 
   <!-- ================= HELP ================= -->
@@ -639,9 +839,17 @@ body.shot .tap { animation: none; }
 
   <section class="trouble" data-shot="help">
     <details class="q"><summary>I tapped the wrong thing</summary><div class="a">
-      <p>Tap <b>Cancel</b>, or swipe up from the bottom edge to go to the Home Screen. Then start the step again.</p>
+      <p data-os="ios">Tap <b>Cancel</b>, or swipe up from the bottom edge to go to the Home Screen. Then start the step again.</p>
+      <p data-os="android">Tap <b>Cancel</b>, or go back one screen (swipe in from the left edge, or tap the Back button). Then start the step again.</p>
     </div></details>
-    <details class="q"><summary>I can't find “Add to Home Screen”</summary><div class="a">
+    <details class="q" data-os="android"><summary>I can't find “Add to Home screen” or “Install app”</summary><div class="a">
+      <ol>
+        <li>Make sure this page is open in <b>Chrome</b>. Other browsers put this in a different place. Copy the link and paste it into Chrome's address bar.</li>
+        <li>Tap the three dots <b>⋮</b> at the top right, then slide the menu up. It's in the lower half.</li>
+        <li>If you see <b>Open app</b> there instead, the app is already installed. Look for its icon.</li>
+      </ol>
+    </div></details>
+    <details class="q" data-os="ios"><summary>I can't find “Add to Home Screen”</summary><div class="a">
       <ol>
         <li>Make sure this page is open in <b>Safari</b> (the compass app). Chrome and other apps don't have this button. Copy the link and paste it into Safari's address bar.</li>
         <li>After tapping <b>Share</b>, slide the panel up with your finger. It's near the bottom.</li>
@@ -649,10 +857,15 @@ body.shot .tap { animation: none; }
       </ol>
     </div></details>
     <details class="q"><summary>I can't find the Restaurant Picker icon</summary><div class="a">
-      <ol>
+      <ol data-os="ios">
         <li>Swipe left across the Home Screen until you reach the last page.</li>
         <li>Or touch the middle of the Home Screen and pull down. Type <b>Restaurant Picker</b> and tap it.</li>
         <li>Still nothing? Do Part 1 again. Adding it twice does no harm.</li>
+      </ol>
+      <ol data-os="android">
+        <li>Slide up from the bottom of the Home screen to see all your apps, and look under <b>R</b>.</li>
+        <li>Or swipe across the Home screen to the other pages.</li>
+        <li>Still nothing? Do Part 1 again.</li>
       </ol>
     </div></details>
     <details class="q"><summary>The code email didn't come</summary><div class="a">
@@ -670,10 +883,11 @@ body.shot .tap { animation: none; }
       <p>Just sign in the same way, with your email and a new code. Nothing you saved is lost.</p>
     </div></details>
     <details class="q"><summary>Something looks stuck or odd</summary><div class="a">
-      <p>Swipe up from the bottom edge and pause in the middle of the screen to see your open apps. Push the Restaurant Picker card up and off the top to close it. Then tap the <b>Restaurant Picker</b> icon again.</p>
+      <p data-os="ios">Swipe up from the bottom edge and pause in the middle of the screen to see your open apps. Push the Restaurant Picker card up and off the top to close it. Then tap the <b>Restaurant Picker</b> icon again.</p>
+      <p data-os="android">Swipe up from the bottom edge and hold for a moment (or tap the square button) to see your open apps. Push the Restaurant Picker card up and off the screen to close it. Then tap the <b>Restaurant Picker</b> icon again.</p>
     </div></details>
     <details class="q"><summary>I'm still stuck</summary><div class="a">
-      <p>Text the person who sent you this link. Tell them which step number you're on and what you see. A screenshot helps: press the side button and the volume-up button at the same time.</p>
+      <p>Text the person who sent you this link. Tell them which step number you're on and what you see. A screenshot helps: press the <span data-os="ios">side button and the volume-up button</span><span data-os="android">power button and the volume-down button</span> at the same time.</p>
     </div></details>
   </section>
 
@@ -687,8 +901,39 @@ body.shot .tap { animation: none; }
   (function () {
     var ua = navigator.userAgent || '';
     var ios = /iPhone|iPad|iPod/.test(ua) || (ua.indexOf('Mac') > -1 && 'ontouchend' in document);
+    var android = /Android/i.test(ua);
     var otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest/.test(ua);
+    var androidChrome = android && /Chrome\/\d/.test(ua) &&
+      !/; wv\)|SamsungBrowser|EdgA|OPR|Firefox|YaBrowser|UCBrowser|MiuiBrowser|HuaweiBrowser|DuckDuckGo|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest/.test(ua);
     var params = new URLSearchParams(window.location.search);
+
+    // iPhone or Android: from ?os=, then the phone itself, then the last choice made here.
+    var stored = null;
+    try { stored = localStorage.getItem('setup-os'); } catch (e) {}
+    var os = params.get('os');
+    if (os !== 'ios' && os !== 'android') os = android ? 'android' : ios ? 'ios' : (stored === 'android' ? 'android' : 'ios');
+
+    function setOs(next) {
+      os = next;
+      document.body.classList.remove('os-ios', 'os-android');
+      document.body.classList.add('os-' + os);
+      document.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-pick') === os ? 'true' : 'false');
+      });
+      // Number the steps for this phone: Android has one step fewer in Part 1.
+      var n = 0;
+      document.querySelectorAll('.step .num').forEach(function (el) {
+        if (!el.hasAttribute('data-n')) el.setAttribute('data-n', el.textContent);
+        if (!/^\d+$/.test(el.getAttribute('data-n'))) return;
+        var mine = el.closest('[data-os]');
+        if (mine && mine.getAttribute('data-os') !== os) return;
+        n += 1;
+        el.textContent = String(n);
+      });
+      if (window.placeTaps) window.placeTaps();
+    }
+    setOs(os);
+
     var shot = params.get('shot');
     if (shot) {
       // Picture-only view, used to make the printable copy.
@@ -697,16 +942,30 @@ body.shot .tap { animation: none; }
       if (shot === 'help') document.querySelectorAll('details.q').forEach(function (d) { d.open = true; });
       return;
     }
-    if (ios && otherBrowser) document.getElementById('not-safari').classList.add('show');
-    var copyBtn = document.getElementById('copy-link');
-    copyBtn.addEventListener('click', function () {
-      var url = window.location.origin + '/setup';
-      var done = function () { copyBtn.textContent = 'Copied. Now open Safari and paste it.'; };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
-      } else { window.prompt('Copy this link:', url); }
+
+    document.querySelectorAll('[data-pick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var next = b.getAttribute('data-pick');
+        try { localStorage.setItem('setup-os', next); } catch (e) {}
+        setOs(next);
+      });
     });
-    if (!ios) document.getElementById('not-iphone').classList.add('show');
+
+    if (ios && otherBrowser) document.getElementById('not-safari').classList.add('show');
+    if (android && !androidChrome) document.getElementById('not-chrome').classList.add('show');
+    if (!ios && !android) document.getElementById('not-phone').classList.add('show');
+
+    function copier(btn, browser) {
+      btn.addEventListener('click', function () {
+        var url = window.location.origin + '/setup';
+        var done = function () { btn.textContent = 'Copied. Now open ' + browser + ' and paste it.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+        } else { window.prompt('Copy this link:', url); }
+      });
+    }
+    copier(document.getElementById('copy-link'), 'Safari');
+    copier(document.getElementById('copy-link-android'), 'Chrome');
   })();
   window.addEventListener('beforeprint', function () {
     document.querySelectorAll('details.q').forEach(function (d) { d.open = true; });
@@ -718,7 +977,7 @@ body.shot .tap { animation: none; }
     document.querySelectorAll('.tap-auto').forEach(function (el) { el.remove(); });
     document.querySelectorAll('[data-hit]').forEach(function (t) {
       var scr = t.closest('.scr');
-      if (!scr || !scr.offsetWidth) return;
+      if (!scr || !scr.offsetWidth || !t.offsetWidth) return;
       var z = scr.getBoundingClientRect().width / scr.offsetWidth || 1;
       var a = scr.getBoundingClientRect(), b = t.getBoundingClientRect();
       var x = (b.left - a.left) / z, y = (b.top - a.top) / z, w = b.width / z, h = b.height / z;
@@ -747,6 +1006,7 @@ body.shot .tap { animation: none; }
       lab.style.top = ly + 'px';
     });
   }
+  window.placeTaps = placeTaps;
   placeTaps();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeTaps);
   window.addEventListener('load', placeTaps);
