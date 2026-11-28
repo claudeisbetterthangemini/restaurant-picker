@@ -94,6 +94,7 @@ h3 { font-family: var(--display); font-size: 25px; line-height: 1.2; margin: 0; 
 .finish h2 { font-size: 30px; }
 
 .btn-open { display: block; text-align: center; text-decoration: none; background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 21px; padding: 18px; border-radius: 16px; }
+.btn-copy { display: block; width: 100%; margin-top: 12px; background: var(--tap); color: #fff; border: 0; font: inherit; font-weight: 700; font-size: 19px; padding: 14px; border-radius: 14px; cursor: pointer; }
 
 /* Troubles */
 .trouble { display: flex; flex-direction: column; gap: 12px; }
@@ -265,7 +266,8 @@ body.shot .tap { animation: none; }
 
   <div id="not-safari" class="banner banner-warn" role="alert">
     <strong>One thing first: open this page in Safari.</strong>
-    <p>This page is open inside another app, so the Home Screen button won't be there. Look for <b>Open in Safari</b> or a compass button, usually behind the three dots (<b>•••</b>) or the Share button. Or copy the link and paste it into Safari.</p>
+    <p>You're in Chrome or another app, and the Home Screen steps only work in Safari. Copy this page's link, open <b>Safari</b> (the compass app), tap the address bar and paste it.</p>
+    <button type="button" class="btn-copy" id="copy-link">Copy the link</button>
   </div>
   <div id="not-iphone" class="banner banner-info">
     <strong>This guide is for iPhone.</strong>
@@ -273,12 +275,10 @@ body.shot .tap { animation: none; }
   </div>
 
   <section class="calm" data-shot="intro">
-    <h2 style="font-size:24px">Before you start, relax</h2>
+    <h2 style="font-size:24px">Good to know</h2>
     <ul>
-      <li><strong>Nothing can break.</strong> No tap here can harm your phone or cost you money.</li>
-      <li>If you tap the wrong thing, tap <strong>Cancel</strong> or close it and do that step again.</li>
-      <li>There's no password to remember, ever.</li>
-      <li>Go at your own pace. You can stop and come back to this page any time.</li>
+      <li>There's no password. The app emails you a code instead.</li>
+      <li>Tapped the wrong thing? Tap <strong>Cancel</strong> and do that step again.</li>
     </ul>
   </section>
 
@@ -299,7 +299,7 @@ body.shot .tap { animation: none; }
 
   <article class="step" data-shot="s1">
     <div class="step-top"><span class="num">1</span><h3>Open the link in Safari</h3></div>
-    <p class="say">Tap the link in the text message you got. It opens in <b>Safari</b>, the iPhone's web browser. You're probably already there, reading this.</p>
+    <p class="say">Tap the link in the text message you got. It should open in <b>Safari</b>, the iPhone's web browser (the compass icon).</p>
     <div class="pic">
       <div class="phone phone-short"><div class="scr">
         <div class="island"></div>
@@ -316,7 +316,7 @@ body.shot .tap { animation: none; }
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip"><b>Seeing this inside Gmail, Facebook or another app?</b> Look for <b>Open in Safari</b> first. The steps below only work in Safari.</p>
+    <p class="tip"><b>Opened in Chrome or another app?</b> The next steps only work in Safari. Copy the link (in Chrome, tap the Share button at the top right of the address bar, then <b>Copy</b>). Then open <b>Safari</b>, tap the address bar and paste.</p>
   </article>
 
   <article class="step" data-shot="s2">
@@ -556,7 +556,7 @@ body.shot .tap { animation: none; }
         <div class="homebar"></div>
       </div></div>
     </div>
-    <p class="tip">There are no wrong answers, and you don't have to answer everything. The app just uses this to suggest places you'll enjoy.</p>
+    <p class="tip">You don't have to answer everything. The app uses this to suggest places you'll like.</p>
   </article>
 
   <article class="step" data-shot="s12">
@@ -578,7 +578,7 @@ body.shot .tap { animation: none; }
   </article>
 
   <section class="finish" data-shot="s12">
-    <h2>That's it. Well done!</h2>
+    <h2>That's it, you're set up</h2>
     <p>You'll stay signed in. Next time, just tap the green <b>Picker</b> icon.</p>
   </section>
 
@@ -639,11 +639,11 @@ body.shot .tap { animation: none; }
 
   <section class="trouble" data-shot="help">
     <details class="q"><summary>I tapped the wrong thing</summary><div class="a">
-      <p>That's fine. Nothing is broken. Tap <b>Cancel</b>, or swipe up from the bottom edge to go to the Home Screen. Then start the step again.</p>
+      <p>Tap <b>Cancel</b>, or swipe up from the bottom edge to go to the Home Screen. Then start the step again.</p>
     </div></details>
     <details class="q"><summary>I can't find “Add to Home Screen”</summary><div class="a">
       <ol>
-        <li>Make sure this page is open in <b>Safari</b> (the compass app), not inside another app.</li>
+        <li>Make sure this page is open in <b>Safari</b> (the compass app). Chrome and other apps don't have this button. Copy the link and paste it into Safari's address bar.</li>
         <li>After tapping <b>Share</b>, slide the panel up with your finger. It's near the bottom.</li>
         <li>Still not there? Tap <b>View More</b> or <b>Edit Actions</b> and look in the longer list.</li>
       </ol>
@@ -698,6 +698,14 @@ body.shot .tap { animation: none; }
       return;
     }
     if (ios && otherBrowser) document.getElementById('not-safari').classList.add('show');
+    var copyBtn = document.getElementById('copy-link');
+    copyBtn.addEventListener('click', function () {
+      var url = window.location.origin + '/setup';
+      var done = function () { copyBtn.textContent = 'Copied. Now open Safari and paste it.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+      } else { window.prompt('Copy this link:', url); }
+    });
     if (!ios) document.getElementById('not-iphone').classList.add('show');
   })();
   window.addEventListener('beforeprint', function () {
