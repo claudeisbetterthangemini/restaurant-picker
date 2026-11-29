@@ -6,8 +6,8 @@ export const DIETARY = [
 export const CUISINES = [
   'American', 'BBQ', 'Brunch', 'Burgers', 'Caribbean', 'Chinese', 'Deli', 'Ethiopian',
   'French', 'Greek', 'Indian', 'Italian', 'Japanese', 'Korean', 'Mediterranean', 'Mexican',
-  'Middle Eastern', 'Pizza', 'Ramen', 'Seafood', 'Steakhouse', 'Sushi', 'Tapas', 'Thai',
-  'Vietnamese', 'Wings',
+  'Middle Eastern', 'Pakistani', 'Pizza', 'Ramen', 'Seafood', 'Steakhouse', 'Sushi', 'Tapas',
+  'Thai', 'Vietnamese', 'Wings',
 ];
 
 export type Choice = { value: string; label: string; ariaLabel?: string };

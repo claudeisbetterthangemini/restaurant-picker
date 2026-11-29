@@ -78,6 +78,7 @@ const TYPE_CUISINE: Record<string, string> = {
   middle_eastern_restaurant: 'Middle Eastern',
   lebanese_restaurant: 'Middle Eastern',
   turkish_restaurant: 'Middle Eastern',
+  pakistani_restaurant: 'Pakistani',
   pizza_restaurant: 'Pizza',
   ramen_restaurant: 'Ramen',
   seafood_restaurant: 'Seafood',
@@ -90,7 +91,12 @@ const TYPE_CUISINE: Record<string, string> = {
   chicken_wings_restaurant: 'Wings',
 };
 
+// Pakistani places are often listed on Google as Indian, so a clearly
+// Pakistani name wins over the listed type.
+const PAKISTANI_NAME = /\b(pakistani?|karachi|lahor[ei]?|peshawar[i]?|nihari|karahi)\b/i;
+
 const NAME_CUISINE: [RegExp, string][] = [
+  [PAKISTANI_NAME, 'Pakistani'],
   [/\bpizz/i, 'Pizza'],
   [/\bsushi\b/i, 'Sushi'],
   [/\bramen\b/i, 'Ramen'],
@@ -113,7 +119,7 @@ const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi',
 const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen']);
 const HEALTHY_TYPES = new Set(['vegan_restaurant', 'vegetarian_restaurant', 'salad_shop', 'juice_shop', 'acai_shop']);
 const COMFORT_TYPES = new Set(['fast_food_restaurant', 'diner', 'hamburger_restaurant', 'pizza_restaurant', 'barbecue_restaurant']);
-const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings']);
+const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings']);
 const SEAFOOD_CUISINES = new Set(['Seafood', 'Sushi']);
 
 const DISTANCE_LIMIT_M: Record<string, number> = { walkable: 1600, short_drive: 10000, anywhere: 30000 };
@@ -135,6 +141,7 @@ const NOTE_LABEL: Record<string, string> = {
 };
 
 export function cuisineOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>): string | null {
+  if (PAKISTANI_NAME.test(p.name)) return 'Pakistani';
   if (p.primary_type && TYPE_CUISINE[p.primary_type]) return TYPE_CUISINE[p.primary_type];
   for (const t of p.types) if (TYPE_CUISINE[t]) return TYPE_CUISINE[t];
   for (const [re, c] of NAME_CUISINE) if (re.test(p.name)) return c;
