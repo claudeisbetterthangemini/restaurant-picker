@@ -215,11 +215,12 @@ const ALSO_COUNTS_AS: Record<string, string[]> = {
 // Everything a place counts as for favorites and skips: its cuisine, what
 // it also serves, and the broader cuisines those belong to.
 export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
+  const listed = [p.primary_type, ...p.types];
   const direct = new Set<string>(cuisine ? [cuisine] : []);
   for (const [re, types, c] of ALSO_SERVES) {
-    if (re.test(p.name) || p.types.some((t) => types.includes(t))) direct.add(c);
+    if (re.test(p.name) || listed.some((t) => t && types.includes(t))) direct.add(c);
   }
-  if (p.types.includes('chicken_restaurant') && !GRILLED_CHICKEN_NAME.test(p.name)) direct.add('Fried Chicken');
+  if (listed.includes('chicken_restaurant') && !GRILLED_CHICKEN_NAME.test(p.name)) direct.add('Fried Chicken');
   return [...direct];
 }
 
