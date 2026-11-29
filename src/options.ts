@@ -4,11 +4,12 @@ export const DIETARY = [
 ];
 
 export const CUISINES = [
-  'American', 'BBQ', 'Brazilian', 'British', 'Brunch', 'Burgers', 'Caribbean', 'Chinese',
-  'Deli', 'Ethiopian', 'Filipino', 'French', 'Greek', 'Indian', 'Indonesian', 'Italian',
+  'American', 'Arabian', 'BBQ', 'Brazilian', 'British', 'Brunch', 'Burgers', 'Caribbean',
+  'Chinese', 'Deli', 'Ethiopian', 'Filipino', 'French', 'Greek', 'Indian', 'Italian',
   'Japanese', 'Korean', 'Lebanese', 'Malaysian', 'Mediterranean', 'Mexican',
-  'Middle Eastern', 'Nepalese', 'Pakistani', 'Peruvian', 'Pizza', 'Ramen', 'Seafood',
-  'Spanish', 'Steakhouse', 'Sushi', 'Tapas', 'Thai', 'Turkish', 'Vietnamese', 'Wings',
+  'Middle Eastern', 'Pakistani', 'Persian', 'Peruvian', 'Pizza', 'Ramen', 'Seafood',
+  'Spanish', 'Steakhouse', 'Sushi', 'Tapas', 'Thai', 'Turkish', 'Vietnamese',
+  'West African', 'Wings',
 ];
 
 export type Choice = { value: string; label: string; ariaLabel?: string };

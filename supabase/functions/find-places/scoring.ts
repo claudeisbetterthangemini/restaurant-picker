@@ -58,6 +58,9 @@ export type Match = Place & {
 };
 
 const TYPE_CUISINE: Record<string, string> = {
+  // Most places Google lists only as African are West African; the few
+  // others are caught by name in cuisineOf.
+  african_restaurant: 'West African',
   american_restaurant: 'American',
   barbecue_restaurant: 'BBQ',
   brazilian_restaurant: 'Brazilian',
@@ -74,7 +77,6 @@ const TYPE_CUISINE: Record<string, string> = {
   french_restaurant: 'French',
   greek_restaurant: 'Greek',
   indian_restaurant: 'Indian',
-  indonesian_restaurant: 'Indonesian',
   italian_restaurant: 'Italian',
   japanese_restaurant: 'Japanese',
   korean_restaurant: 'Korean',
@@ -84,6 +86,7 @@ const TYPE_CUISINE: Record<string, string> = {
   mexican_restaurant: 'Mexican',
   middle_eastern_restaurant: 'Middle Eastern',
   pakistani_restaurant: 'Pakistani',
+  persian_restaurant: 'Persian',
   peruvian_restaurant: 'Peruvian',
   pizza_restaurant: 'Pizza',
   ramen_restaurant: 'Ramen',
@@ -101,24 +104,31 @@ const TYPE_CUISINE: Record<string, string> = {
 // Pakistani places are often listed on Google as Indian, so a clearly
 // Pakistani name wins over the listed type.
 const PAKISTANI_NAME = /\b(pakistani?|karachi|lahor[ei]?|peshawar[i]?|nihari|karahi)\b/i;
-// Google has no Nepalese type, and Nepalese places are usually listed as
-// Indian, so a clearly Nepalese name wins too.
-const NEPALESE_NAME = /\b(nepal[ie]?|nepalese|kathmandu|himalayan?|sherpa|momos?)\b/i;
-// Turkish and Lebanese places are often listed only as Middle Eastern or
-// Mediterranean, so a clearly Turkish or Lebanese name narrows those down.
+// Turkish, Lebanese, Persian and Arabian places are often listed only as
+// Middle Eastern or Mediterranean, so a clear name narrows those down.
+// Google has no Arabian (Saudi, Yemeni, Gulf) type, so Arabian goes by name.
 const TURKISH_NAME = /\b(turkish|turkiye|istanbul|anatolian?|ottoman|d[o\u00f6]ner|lahmacun|pide)\b/i;
 const LEBANESE_NAME = /\b(lebanese|lebanon|beirut|byblos|manoush[e\u00e9]h?|man'oushe)\b/i;
+const PERSIAN_NAME = /\b(persian|iranian|persia|tehran|shiraz|isfahan|koobideh|tahdig)\b/i;
+const ARABIAN_NAME = /\b(arabian|yemeni|yemen|saudi|emirati|kuwaiti|omani|qatari|bahraini|hadramout|hadramawt|sana'?a|mandi|kabsa|madfoon|mathbi|haneeth)\b/i;
+const NARROWER: [RegExp, string][] = [
+  [TURKISH_NAME, 'Turkish'],
+  [LEBANESE_NAME, 'Lebanese'],
+  [PERSIAN_NAME, 'Persian'],
+  [ARABIAN_NAME, 'Arabian'],
+];
 const BROAD = new Set(['Middle Eastern', 'Mediterranean']);
+const WEST_AFRICAN_NAME = /\b(west african|nigerian?|naija|ghanaian|ghana|senegalese|senegal|ivorian|liberian|sierra leone(an)?|gambian|cameroonian|togolese|jollof|suya|egusi|fufu|thieboudienne|yassa)\b/i;
+// Listed as African but clearly not West African.
+const OTHER_AFRICAN_NAME = /\b(ethiopian|eritrean|habesha|somali|moroccan|egyptian|sudanese|kenyan|south african|tanzanian|ugandan)\b/i;
 
 const NAME_CUISINE: [RegExp, string][] = [
   [PAKISTANI_NAME, 'Pakistani'],
-  [NEPALESE_NAME, 'Nepalese'],
-  [TURKISH_NAME, 'Turkish'],
-  [LEBANESE_NAME, 'Lebanese'],
+  ...NARROWER,
+  [WEST_AFRICAN_NAME, 'West African'],
   [/\b(brazilian|brasil(eir[ao])?|churrascaria|rodizio|picanha)\b/i, 'Brazilian'],
   [/\b(peruvian|peru|pollo a la brasa|lomo saltado|anticuchos?)\b/i, 'Peruvian'],
   [/\b(filipino|pinoy|pinay|lechon|kamayan|lumpia|sisig)\b/i, 'Filipino'],
-  [/\b(indonesian|indonesia|warung|rendang|nasi goreng|nasi padang)\b/i, 'Indonesian'],
   [/\b(malaysian|malaysia|mamak|laksa|penang|nasi lemak|roti canai)\b/i, 'Malaysian'],
   [/\b(spanish|paella|iberico)\b/i, 'Spanish'],
   [/\b(british|chippy|chip shop|carvery|fish (and|&|n'?) chips)\b/i, 'British'],
@@ -145,15 +155,18 @@ const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi',
 const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen', 'British']);
 const HEALTHY_TYPES = new Set(['vegan_restaurant', 'vegetarian_restaurant', 'salad_shop', 'juice_shop', 'acai_shop']);
 const COMFORT_TYPES = new Set(['fast_food_restaurant', 'diner', 'hamburger_restaurant', 'pizza_restaurant', 'barbecue_restaurant']);
-const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings', 'Indonesian', 'Malaysian']);
+const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings', 'Malaysian', 'West African']);
 const SEAFOOD_CUISINES = new Set(['Seafood', 'Sushi']);
 
 // A narrower cuisine also counts for the broader one it grew out of, so
 // someone who picked (or skips) Middle Eastern still gets (or avoids)
-// Turkish and Lebanese places, and Spanish and Tapas count for each other.
+// Turkish, Lebanese, Persian and Arabian places, and Spanish and Tapas
+// count for each other.
 const ALSO_COUNTS_AS: Record<string, string[]> = {
   Turkish: ['Middle Eastern'],
   Lebanese: ['Middle Eastern'],
+  Persian: ['Middle Eastern'],
+  Arabian: ['Middle Eastern'],
   Spanish: ['Tapas'],
   Tapas: ['Spanish'],
 };
@@ -182,13 +195,14 @@ const NOTE_LABEL: Record<string, string> = {
 
 export function cuisineOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>): string | null {
   if (PAKISTANI_NAME.test(p.name)) return 'Pakistani';
-  if (NEPALESE_NAME.test(p.name)) return 'Nepalese';
   let listed: string | null = null;
   if (p.primary_type && TYPE_CUISINE[p.primary_type]) listed = TYPE_CUISINE[p.primary_type];
   else for (const t of p.types) if (TYPE_CUISINE[t]) { listed = TYPE_CUISINE[t]; break; }
   if (listed && BROAD.has(listed)) {
-    if (TURKISH_NAME.test(p.name)) return 'Turkish';
-    if (LEBANESE_NAME.test(p.name)) return 'Lebanese';
+    for (const [re, c] of NARROWER) if (re.test(p.name)) return c;
+  }
+  if (listed === 'West African' && OTHER_AFRICAN_NAME.test(p.name)) {
+    return /\b(ethiopian|eritrean|habesha)\b/i.test(p.name) ? 'Ethiopian' : null;
   }
   if (listed) return listed;
   for (const [re, c] of NAME_CUISINE) if (re.test(p.name)) return c;
