@@ -70,6 +70,13 @@ async function googleSearch(key: string, fields: string, body: Record<string, un
   return (data.places ?? []) as Record<string, any>[];
 }
 
+// How a favorite reads in a Google search, where its name alone reads oddly.
+const SEARCH_WORDS: Record<string, string> = {
+  Sandwiches: 'sandwich',
+  'Shawarma & Kebab': 'shawarma and kebab',
+  'Dim Sum & Dumplings': 'dim sum and dumpling',
+};
+
 // Up to two cuisines to search for on their own, so a table's favorites show
 // up even when Google's general "restaurants" list is short on them. Liked by
 // the most people first, never one anyone at the table skips, ties shuffled
@@ -134,7 +141,7 @@ async function searchGoogle(
   const [general, ...extra] = await Promise.all([
     googleSearch(key, PLACE_FIELDS, { ...area, textQuery: suffix, pageSize: 20 }),
     // A favorites search that fails just leaves the general list.
-    ...favorites.map((c) => googleSearch(key, PLACE_FIELDS, { ...area, textQuery: `${c} ${suffix}`, pageSize: 10 })
+    ...favorites.map((c) => googleSearch(key, PLACE_FIELDS, { ...area, textQuery: `${SEARCH_WORDS[c] ?? c} ${suffix}`, pageSize: 10 })
       .catch((e) => { console.error('Favorite search failed', c, e); return []; })),
   ]);
 

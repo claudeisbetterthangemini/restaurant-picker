@@ -67,18 +67,28 @@ const TYPE_CUISINE: Record<string, string> = {
   british_restaurant: 'British',
   fish_and_chips_restaurant: 'British',
   brunch_restaurant: 'Brunch',
+  cantonese_restaurant: 'Chinese',
+  chinese_noodle_restaurant: 'Chinese',
+  // Most chicken places are fried chicken; grilled ones are caught by name
+  // in cuisineOf.
+  chicken_restaurant: 'Fried Chicken',
   breakfast_restaurant: 'Brunch',
   hamburger_restaurant: 'Burgers',
   caribbean_restaurant: 'Caribbean',
   chinese_restaurant: 'Chinese',
   deli: 'Deli',
+  dim_sum_restaurant: 'Dim Sum & Dumplings',
+  dumpling_restaurant: 'Dim Sum & Dumplings',
   ethiopian_restaurant: 'Ethiopian',
+  falafel_restaurant: 'Middle Eastern',
   filipino_restaurant: 'Filipino',
   french_restaurant: 'French',
   greek_restaurant: 'Greek',
+  gyro_restaurant: 'Greek',
   indian_restaurant: 'Indian',
   italian_restaurant: 'Italian',
   japanese_restaurant: 'Japanese',
+  kebab_shop: 'Shawarma & Kebab',
   korean_restaurant: 'Korean',
   lebanese_restaurant: 'Lebanese',
   malaysian_restaurant: 'Malaysian',
@@ -90,7 +100,9 @@ const TYPE_CUISINE: Record<string, string> = {
   peruvian_restaurant: 'Peruvian',
   pizza_restaurant: 'Pizza',
   ramen_restaurant: 'Ramen',
+  sandwich_shop: 'Sandwiches',
   seafood_restaurant: 'Seafood',
+  shawarma_restaurant: 'Shawarma & Kebab',
   steak_house: 'Steakhouse',
   sushi_restaurant: 'Sushi',
   spanish_restaurant: 'Spanish',
@@ -111,13 +123,35 @@ const TURKISH_NAME = /\b(turkish|turkiye|istanbul|anatolian?|ottoman|d[o\u00f6]n
 const LEBANESE_NAME = /\b(lebanese|lebanon|beirut|byblos|manoush[e\u00e9]h?|man'oushe)\b/i;
 const PERSIAN_NAME = /\b(persian|iranian|persia|tehran|shiraz|isfahan|koobideh|tahdig)\b/i;
 const ARABIAN_NAME = /\b(arabian|yemeni|yemen|saudi|emirati|kuwaiti|omani|qatari|bahraini|hadramout|hadramawt|sana'?a|mandi|kabsa|madfoon|mathbi|haneeth)\b/i;
+const SHAWARMA_NAME = /\b(shawarma|shawerma|shwarma|kebabs?|kebap|kabobs?|kababs?|doner|d\u00f6ner|donair)\b/i;
+const FRIED_CHICKEN_NAME = /\b(fried chicken|hot chicken|chicken shack|chicken shop|chicken cottage|chicken (and|&|n'?) waffles|kfc|popeyes|bojangles|raising cane'?s|chick-fil-a|church'?s (texas )?chicken|texas chicken|bonchon|pelicana|dave'?s hot chicken|howlin'? ray'?s|hattie b'?s|golden chick|zaxby'?s|morley'?s|dixy chicken)\b/i;
+// Listed by Google as a chicken place, but grilled or roast, not fried.
+const GRILLED_CHICKEN_NAME = /\b(nando'?s|peri[- ]?peri|piri[- ]?piri|rotisserie|pollo a la brasa|pollo loco|charcoal|grill(ed)?|roast(ed)?)\b/i;
+const SANDWICH_NAME = /\b(sandwich(es)?|sandwicherie|hoagies?|subs|cheesesteaks?|po'?\s?boys?|banh mi|paninis?|jersey mike'?s|jimmy john'?s|potbelly|pret( a manger)?|which wich)\b/i;
+const DIM_SUM_NAME = /\b(dim sum|yum cha|dumplings?|xiao long bao|din tai fung|har gow|siu mai)\b/i;
+// A broad listing narrowed by a clear name, e.g. a place Google lists only
+// as Middle Eastern that's called Shiraz Kitchen is Persian.
 const NARROWER: [RegExp, string][] = [
   [TURKISH_NAME, 'Turkish'],
   [LEBANESE_NAME, 'Lebanese'],
   [PERSIAN_NAME, 'Persian'],
   [ARABIAN_NAME, 'Arabian'],
+  [SHAWARMA_NAME, 'Shawarma & Kebab'],
 ];
-const BROAD = new Set(['Middle Eastern', 'Mediterranean']);
+const NARROW_FROM: Record<string, [RegExp, string][]> = {
+  'Middle Eastern': NARROWER,
+  Mediterranean: NARROWER,
+  Chinese: [[DIM_SUM_NAME, 'Dim Sum & Dumplings']],
+  American: [[FRIED_CHICKEN_NAME, 'Fried Chicken'], [SANDWICH_NAME, 'Sandwiches']],
+};
+// Food a place also serves, whatever its main cuisine: a Turkish place
+// called Istanbul Kebab is Turkish, and also counts for kebab fans.
+const ALSO_SERVES: [RegExp, string[], string][] = [
+  [/\b(shawarma|shawerma|shwarma|kebabs?|kebap|kabobs?|kababs?|doner|d\u00f6ner|donair|gyros?)\b/i, ['kebab_shop', 'shawarma_restaurant', 'gyro_restaurant'], 'Shawarma & Kebab'],
+  [FRIED_CHICKEN_NAME, [], 'Fried Chicken'],
+  [SANDWICH_NAME, ['sandwich_shop'], 'Sandwiches'],
+  [DIM_SUM_NAME, ['dim_sum_restaurant', 'dumpling_restaurant'], 'Dim Sum & Dumplings'],
+];
 const WEST_AFRICAN_NAME = /\b(west african|nigerian?|naija|ghanaian|ghana|senegalese|senegal|ivorian|liberian|sierra leone(an)?|gambian|cameroonian|togolese|jollof|suya|egusi|fufu|thieboudienne|yassa)\b/i;
 // Listed as African but clearly not West African.
 const OTHER_AFRICAN_NAME = /\b(ethiopian|eritrean|habesha|somali|moroccan|egyptian|sudanese|kenyan|south african|tanzanian|ugandan)\b/i;
@@ -126,6 +160,8 @@ const NAME_CUISINE: [RegExp, string][] = [
   [PAKISTANI_NAME, 'Pakistani'],
   ...NARROWER,
   [WEST_AFRICAN_NAME, 'West African'],
+  [DIM_SUM_NAME, 'Dim Sum & Dumplings'],
+  [FRIED_CHICKEN_NAME, 'Fried Chicken'],
   [/\b(brazilian|brasil(eir[ao])?|churrascaria|rodizio|picanha)\b/i, 'Brazilian'],
   [/\b(peruvian|peru|pollo a la brasa|lomo saltado|anticuchos?)\b/i, 'Peruvian'],
   [/\b(filipino|pinoy|pinay|lechon|kamayan|lumpia|sisig)\b/i, 'Filipino'],
@@ -143,16 +179,17 @@ const NAME_CUISINE: [RegExp, string][] = [
   [/\bthai\b/i, 'Thai'],
   [/\bpho\b/i, 'Vietnamese'],
   [/\bdeli\b/i, 'Deli'],
+  [SANDWICH_NAME, 'Sandwiches'],
   [/\bsteak/i, 'Steakhouse'],
   [/\b(trattoria|osteria|pasta)\b/i, 'Italian'],
   [/\b(curry|tandoor|masala)\b/i, 'Indian'],
-  [/\b(gyro|souvlaki)\b/i, 'Greek'],
-  [/\b(shawarma|falafel|kebab)\b/i, 'Middle Eastern'],
+  [/\b(gyros?|souvlaki)\b/i, 'Greek'],
+  [/\bfalafel\b/i, 'Middle Eastern'],
   [/\bbrunch\b/i, 'Brunch'],
 ];
 
 const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi', 'Vietnamese', 'Middle Eastern', 'Lebanese', 'Turkish', 'Ethiopian']);
-const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen', 'British']);
+const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen', 'British', 'Fried Chicken', 'Sandwiches']);
 const HEALTHY_TYPES = new Set(['vegan_restaurant', 'vegetarian_restaurant', 'salad_shop', 'juice_shop', 'acai_shop']);
 const COMFORT_TYPES = new Set(['fast_food_restaurant', 'diner', 'hamburger_restaurant', 'pizza_restaurant', 'barbecue_restaurant']);
 const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings', 'Malaysian', 'West African']);
@@ -160,19 +197,34 @@ const SEAFOOD_CUISINES = new Set(['Seafood', 'Sushi']);
 
 // A narrower cuisine also counts for the broader one it grew out of, so
 // someone who picked (or skips) Middle Eastern still gets (or avoids)
-// Turkish, Lebanese, Persian and Arabian places, and Spanish and Tapas
-// count for each other.
+// Turkish, Lebanese, Persian, Arabian and shawarma places, dim sum counts
+// as Chinese, a deli counts for sandwich fans, and Spanish and Tapas count
+// for each other.
 const ALSO_COUNTS_AS: Record<string, string[]> = {
   Turkish: ['Middle Eastern'],
   Lebanese: ['Middle Eastern'],
   Persian: ['Middle Eastern'],
   Arabian: ['Middle Eastern'],
+  'Shawarma & Kebab': ['Middle Eastern'],
+  'Dim Sum & Dumplings': ['Chinese'],
+  Deli: ['Sandwiches'],
   Spanish: ['Tapas'],
   Tapas: ['Spanish'],
 };
 
-function inList(list: string[], cuisine: string): boolean {
-  return list.includes(cuisine) || (ALSO_COUNTS_AS[cuisine] ?? []).some((c) => list.includes(c));
+// Everything a place counts as for favorites and skips: its cuisine, what
+// it also serves, and the broader cuisines those belong to.
+export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
+  const direct = new Set<string>(cuisine ? [cuisine] : []);
+  for (const [re, types, c] of ALSO_SERVES) {
+    if (re.test(p.name) || p.types.some((t) => types.includes(t))) direct.add(c);
+  }
+  if (p.types.includes('chicken_restaurant') && !GRILLED_CHICKEN_NAME.test(p.name)) direct.add('Fried Chicken');
+  return [...direct];
+}
+
+function inList(list: string[], serves: string[]): boolean {
+  return serves.some((c) => list.includes(c) || (ALSO_COUNTS_AS[c] ?? []).some((x) => list.includes(x)));
 }
 
 const DISTANCE_LIMIT_M: Record<string, number> = { walkable: 1600, short_drive: 10000, anywhere: 30000 };
@@ -195,12 +247,11 @@ const NOTE_LABEL: Record<string, string> = {
 
 export function cuisineOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>): string | null {
   if (PAKISTANI_NAME.test(p.name)) return 'Pakistani';
-  let listed: string | null = null;
-  if (p.primary_type && TYPE_CUISINE[p.primary_type]) listed = TYPE_CUISINE[p.primary_type];
-  else for (const t of p.types) if (TYPE_CUISINE[t]) { listed = TYPE_CUISINE[t]; break; }
-  if (listed && BROAD.has(listed)) {
-    for (const [re, c] of NARROWER) if (re.test(p.name)) return c;
-  }
+  const typed = (t: string | null) =>
+    !t || (t === 'chicken_restaurant' && GRILLED_CHICKEN_NAME.test(p.name)) ? null : TYPE_CUISINE[t] ?? null;
+  let listed: string | null = typed(p.primary_type);
+  if (!listed) for (const t of p.types) if ((listed = typed(t))) break;
+  for (const [re, c] of (listed && NARROW_FROM[listed]) || []) if (re.test(p.name)) return c;
   if (listed === 'West African' && OTHER_AFRICAN_NAME.test(p.name)) {
     return /\b(ethiopian|eritrean|habesha)\b/i.test(p.name) ? 'Ethiopian' : null;
   }
@@ -229,7 +280,7 @@ type PersonResult = {
   rated: number | null;
 };
 
-function scorePerson(person: Person, place: Place, cuisine: string | null): PersonResult {
+function scorePerson(person: Person, place: Place, cuisine: string | null, serves: string[]): PersonResult {
   const strict = person.pickiness === 'very_picky' ? 1.5 : person.pickiness === 'not_picky' ? 0.6 : 1;
   let s = 1;
   const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false, rated: null };
@@ -250,8 +301,8 @@ function scorePerson(person: Person, place: Place, cuisine: string | null): Pers
     s += 0.4;
   }
 
-  if (cuisine && inList(person.favorite_cuisines, cuisine)) { s += 2; r.favorite = true; }
-  if (cuisine && inList(person.skip_cuisines, cuisine)) s -= 4 * strict;
+  if (inList(person.favorite_cuisines, serves)) { s += 2; r.favorite = true; }
+  if (inList(person.skip_cuisines, serves)) s -= 4 * strict;
 
   // Budget: 1 = $, 2 = $$, 3 = $$$ (Google's 4 counts as $$$ and over).
   if (place.price_level != null && person.budget != null) {
@@ -271,8 +322,8 @@ function scorePerson(person: Person, place: Place, cuisine: string | null): Pers
   }
 
   // Healthy or comfort lean.
-  const healthy = (cuisine && HEALTHY_CUISINES.has(cuisine)) || place.types.some((t) => HEALTHY_TYPES.has(t));
-  const comfort = (cuisine && COMFORT_CUISINES.has(cuisine)) || place.types.some((t) => COMFORT_TYPES.has(t));
+  const healthy = serves.some((c) => HEALTHY_CUISINES.has(c)) || place.types.some((t) => HEALTHY_TYPES.has(t));
+  const comfort = serves.some((c) => COMFORT_CUISINES.has(c)) || place.types.some((t) => COMFORT_TYPES.has(t));
   if (person.lean === 'healthy') {
     if (healthy) { s += 1; r.lean = 'healthy'; } else if (comfort) s -= 0.5 * strict;
   } else if (person.lean === 'comfort') {
@@ -280,7 +331,7 @@ function scorePerson(person: Person, place: Place, cuisine: string | null): Pers
   }
 
   // Spice.
-  const spicy = cuisine ? SPICY_CUISINES.has(cuisine) : false;
+  const spicy = serves.some((c) => SPICY_CUISINES.has(c));
   if (spicy && person.spice === 'hot') { s += 0.5; r.spicy = true; }
   if (spicy && person.spice === 'mild') s -= 0.4 * strict;
 
@@ -319,7 +370,8 @@ export function levelFor(score: number): Fit['level'] {
 
 export function scorePlace(place: Place, people: Person[]): Match {
   const cuisine = cuisineOf(place);
-  const results = people.map((p) => ({ person: p, r: scorePerson(p, place, cuisine) }));
+  const serves = servesOf(place, cuisine);
+  const results = people.map((p) => ({ person: p, r: scorePerson(p, place, cuisine, serves) }));
   const scores = results.map((x) => x.r.score);
   const mean = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length);
   const min = scores.length ? Math.min(...scores) : 0;
