@@ -34,7 +34,7 @@ export type Health = {
   ran_at: string;
   ok: boolean;
   problems: string[];
-  info: { claude_key?: boolean; email?: boolean; google_key?: boolean; db_mb?: number; search_limit_hits?: number };
+  info: { claude_key?: boolean; email?: boolean; google_key?: boolean; db_mb?: number; search_limit_hits?: number; admin_phones?: number };
   alerted_by: string | null;
   trigger: string;
 };

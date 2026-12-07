@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   decideTag, loadOverview, runCheck, runTagJob, sendTestAlert, type IdeaItem, type Overview, type QualityMonth,
 } from '../admin';
+import { pushState, turnOnPush, type PushState } from '../push';
 
 type Props = { onBack: () => void };
 
@@ -114,7 +115,8 @@ function QualityRow({ m }: { m: QualityMonth }) {
 export default function Admin({ onBack }: Props) {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'tags' | 'check' | 'alert' | null>(null);
+  const [busy, setBusy] = useState<'tags' | 'check' | 'alert' | 'push' | null>(null);
+  const [push, setPush] = useState<PushState | null>(null);
   const [actionNote, setActionNote] = useState<{ where: 'tags' | 'check'; text: string; bad?: boolean } | null>(null);
   const poll = useRef<number | null>(null);
 
@@ -134,6 +136,12 @@ export default function Admin({ onBack }: Props) {
     refresh();
     return () => { if (poll.current) window.clearTimeout(poll.current); };
   }, [refresh]);
+
+  useEffect(() => {
+    let live = true;
+    pushState().then((st) => { if (live) setPush(st); });
+    return () => { live = false; };
+  }, []);
 
   // While the tag job runs, look again every few seconds.
   useEffect(() => {
@@ -168,6 +176,22 @@ export default function Admin({ onBack }: Props) {
     }
   }
 
+  async function turnOnAlerts() {
+    setBusy('push');
+    setActionNote(null);
+    try {
+      const s = await turnOnPush();
+      setPush(s);
+      if (s === 'on') {
+        setActionNote({ where: 'check', text: 'Alerts are on for this phone. Send yourself a test to check.', bad: false });
+      }
+    } catch (e) {
+      setActionNote({ where: 'check', text: (e as Error).message, bad: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function testAlert() {
     setBusy('alert');
     setActionNote(null);
@@ -180,7 +204,7 @@ export default function Admin({ onBack }: Props) {
         where: 'check',
         text: parts.length
           ? `Test alert sent to ${parts.join(' and ')}.`
-          : 'No phone got the test. Turn on notifications for this phone when you next rate a meal, then try again.',
+          : 'No phone got the test. Tap Turn on alerts for this phone, then try again.',
         bad: !parts.length,
       });
     } catch (e) {
@@ -306,6 +330,18 @@ export default function Admin({ onBack }: Props) {
         <p className="muted small">
           It runs every morning and keeps the free Supabase project from going to sleep. If something fails, you get a phone notification{health?.info?.email ? ' and an email' : ''}.
         </p>
+        {push === 'on' && <p className="status-box">This phone gets alerts.</p>}
+        {push === 'off' && (
+          <button className="btn btn-primary" onClick={turnOnAlerts} disabled={busy !== null}>
+            {busy === 'push' ? 'Turning on…' : 'Turn on alerts for this phone'}
+          </button>
+        )}
+        {push === 'blocked' && (
+          <p className="error">Notifications are off for Restaurant Picker in this phone's Settings, so alerts can't reach it. Turn them on there, then come back.</p>
+        )}
+        {push === 'needs-install' && (
+          <p className="muted small">To get alerts on this iPhone, open Restaurant Picker from your Home Screen.</p>
+        )}
         <div className="row-8">
           <button className="btn btn-outline grow" onClick={checkNow} disabled={busy !== null}>
             {busy === 'check' ? 'Checking…' : 'Check now'}

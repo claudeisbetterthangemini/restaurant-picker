@@ -63,12 +63,14 @@ async function pushToUser(userId: string, data: Record<string, unknown>, keys: V
       if (res.status >= 200 && res.status < 300) {
         delivered++;
         await admin.from('push_subscriptions').update({ last_ok_at: new Date().toISOString() }).eq('endpoint', s.endpoint);
-      } else if (res.status === 404 || res.status === 410 || res.status === 403) {
+      } else if (res.status === 404 || res.status === 410) {
         // The phone turned notifications off, or the app was removed.
-        console.log('Dropping subscription', res.status, res.text);
+        console.log('Dropping subscription', res.status, s.user_id, res.text);
         await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
       } else {
-        console.error('Push failed', res.status, res.text);
+        // 403 and the rest point at our side (for example the app's keys),
+        // not the phone, so the phone stays on file.
+        console.error('Push failed', res.status, s.user_id, res.text);
         temporary = true;
       }
     } catch (e) {

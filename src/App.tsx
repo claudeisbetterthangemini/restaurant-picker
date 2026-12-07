@@ -12,7 +12,7 @@ import Admin from './screens/Admin';
 import Meals from './screens/Meals';
 import { isAdmin as checkAdmin } from './admin';
 import type { PlaceItem } from './places';
-import { forgetThisPhone } from './push';
+import { forgetThisPhone, phoneHasPush } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 import { setMyCountry } from './region';
@@ -284,7 +284,11 @@ export default function App() {
         onMeals={() => { setView('meals'); window.scrollTo(0, 0); }}
         isAdmin={admin}
         onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
-        onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
+        onSignOut={async () => {
+          // Signing out also turns off notifications on this phone, so say so first.
+          if (await phoneHasPush() && !window.confirm('Signing out also turns off Restaurant Picker notifications on this phone. You can turn them on again after you sign back in. Sign out?')) return;
+          saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut();
+        }}
       />
       <InstallHint />
     </>

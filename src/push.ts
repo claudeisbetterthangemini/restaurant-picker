@@ -76,6 +76,18 @@ export async function sendTestNotification() {
   if (!data?.ok) throw new Error(data?.error ?? "The test didn't reach this phone. Try turning notifications on again.");
 }
 
+// True when this phone currently has notifications on. Unlike pushState it
+// doesn't touch the server, so it's safe to call before signing out.
+export async function phoneHasPush(): Promise<boolean> {
+  try {
+    if (!supported() || Notification.permission !== 'granted') return false;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return Boolean(await reg?.pushManager.getSubscription());
+  } catch {
+    return false;
+  }
+}
+
 // Signing out shouldn't leave this phone getting someone's reminders.
 export async function forgetThisPhone() {
   try {

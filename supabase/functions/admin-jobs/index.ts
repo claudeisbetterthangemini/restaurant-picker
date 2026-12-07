@@ -79,7 +79,10 @@ async function pushTo(userIds: string[], data: Record<string, unknown>) {
     try {
       const res = await sendPush(s, data, keys, 24 * 3600);
       if (res.status >= 200 && res.status < 300) delivered++;
-      else if (res.status === 404 || res.status === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+      else if (res.status === 404 || res.status === 410) {
+        console.log('Dropping subscription', res.status, res.text);
+        await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+      }
       else console.error('Alert push failed', res.status, res.text);
     } catch (e) {
       console.error('Alert push error', String(e));
@@ -183,6 +186,14 @@ async function runCheck(trigger: 'schedule' | 'keepalive' | 'admin') {
   if (!findUp) problems.push('The restaurant search service is not answering.');
   if (!remindUp) problems.push('The reminder service is not answering.');
 
+  // Alerts go to admins' phones, so say so when no admin has one on file.
+  const adminIds = await rpc<string[]>('admin_user_ids');
+  const { count: adminPhones } = await db.from('push_subscriptions')
+    .select('endpoint', { count: 'exact', head: true }).in('user_id', adminIds.length ? adminIds : ['00000000-0000-0000-0000-000000000000']);
+  if (!adminPhones) {
+    problems.push('No admin phone is set up for alerts, so problems can only show here. Open Admin on your phone and tap Turn on alerts.');
+  }
+
   const googleKey = Boolean(Deno.env.get('GOOGLE_PLACES_API_KEY'));
   if (!googleKey) problems.push('The Google Places key is missing, so searches use sample places.');
   const trialDays = Math.ceil((Date.parse(`${GOOGLE_TRIAL_ENDS}T00:00:00-05:00`) - now) / 86400e3);
@@ -213,6 +224,7 @@ async function runCheck(trigger: 'schedule' | 'keepalive' | 'admin') {
     google_key: googleKey,
     db_mb: dbMb,
     search_limit_hits: s.search_limit_hits,
+    admin_phones: adminPhones ?? 0,
   };
 
   let alertedBy: string | null = null;
