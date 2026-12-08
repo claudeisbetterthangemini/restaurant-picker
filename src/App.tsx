@@ -12,7 +12,7 @@ import Admin from './screens/Admin';
 import Meals from './screens/Meals';
 import { isAdmin as checkAdmin } from './admin';
 import type { PlaceItem } from './places';
-import { forgetThisPhone, phoneHasPush } from './push';
+import { forgetThisPhone, rejoinThisPhone } from './push';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 import { setMyCountry } from './region';
@@ -73,6 +73,9 @@ export default function App() {
   }, []);
 
   const userId = session?.user.id;
+
+  // A phone with notifications on rejoins whoever signs in on it.
+  useEffect(() => { if (userId) rejoinThisPhone(); }, [userId]);
 
   const [rateBack, setRateBack] = useState<'home' | 'meals'>('home');
   const openRate = useCallback((id: string) => { setRateBack('home'); setRateId(id); setView('rate'); window.scrollTo(0, 0); }, []);
@@ -284,11 +287,7 @@ export default function App() {
         onMeals={() => { setView('meals'); window.scrollTo(0, 0); }}
         isAdmin={admin}
         onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
-        onSignOut={async () => {
-          // Signing out also turns off notifications on this phone, so say so first.
-          if (await phoneHasPush() && !window.confirm('Signing out also turns off Restaurant Picker notifications on this phone. You can turn them on again after you sign back in. Sign out?')) return;
-          saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut();
-        }}
+        onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
       />
       <InstallHint />
     </>

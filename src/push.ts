@@ -88,14 +88,19 @@ export async function phoneHasPush(): Promise<boolean> {
   }
 }
 
-// Signing out shouldn't leave this phone getting someone's reminders.
+// Signing out takes this phone off the account, so it gets no reminders
+// while nobody is signed in. The phone keeps its notification sign-up, and
+// the next sign-in puts it back on file with no tap (see rejoinThisPhone).
 export async function forgetThisPhone() {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
-    if (sub) {
-      await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
-      await sub.unsubscribe();
-    }
+    if (sub) await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
   } catch { /* ignore */ }
+}
+
+// After signing in, a phone that already has notifications on goes straight
+// back on file for whoever signed in.
+export async function rejoinThisPhone() {
+  if (await phoneHasPush()) await pushState().catch(() => {});
 }
