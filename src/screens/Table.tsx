@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  decideNow, displayOrder, findPlaces, joinLink, listNames, loadTable, memberPicks, metaLine, numberWord,
+  decideNow, displayOrder, findPlaces, googleListed, joinLink, listNames, loadTable, memberPicks, metaLine, numberWord,
   ORDINAL, ratingLine, resetSearch, setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
 } from '../tables';
 import RemindCard from './RemindCard';
@@ -505,7 +505,11 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample, country, info,
   // Needs nobody had confirmed when the table searched, less any confirmed since.
   const asked = m.unconfirmed;
   const confirmedNow = (info?.dietary ?? []).filter((d) => d.count > 0 && asked?.includes(d.option));
-  const stillOpen = (asked ?? []).filter((o) => !confirmedNow.some((d) => d.option === o));
+  // Needs Google lists the place for count as confirmed. Matches searched
+  // before that rule still carry them as open, so they're dropped here too.
+  const byGoogle = (asked ?? []).filter((o) => googleListed(o, m));
+  const googleLines = byGoogle.map((o) => `Listed as ${optionWord(o)} on Google`).filter((l) => !m.reasons.includes(l));
+  const stillOpen = (asked ?? []).filter((o) => !byGoogle.includes(o) && !confirmedNow.some((d) => d.option === o));
   const notes = asked ? m.notes.filter((n) => !n.endsWith('options not confirmed yet')) : m.notes;
   const oldAsk = !asked && m.notes.some((n) => n.endsWith('options not confirmed yet'));
   const confirmLines = confirmedNow.map((d) => {
@@ -531,9 +535,10 @@ function MatchCard({ match: m, picks, maxPicks, onToggle, sample, country, info,
       {m.fit.length > 0 && (
         <p className="small"><strong>Fit</strong> · {m.fit.map((f) => `${f.name} ${FIT_WORD[f.level]}`).join(' · ')}</p>
       )}
-      {(m.reasons.length > 0 || notes.length > 0 || confirmLines.length > 0 || stillOpen.length > 0) && (
+      {(m.reasons.length > 0 || notes.length > 0 || confirmLines.length > 0 || googleLines.length > 0 || stillOpen.length > 0) && (
         <ul className="reasons">
           {confirmLines.map((r) => <li key={r}>{CHECK}<span>{r}</span></li>)}
+          {googleLines.map((r) => <li key={r}>{CHECK}<span>{r}</span></li>)}
           {m.reasons.map((r) => <li key={r}>{CHECK}<span>{r}</span></li>)}
           {stillOpen.length > 0 && (
             <li>{DASH}<span>{capital(joinWords(stillOpen.map(optionWord)))} options not confirmed yet</span></li>

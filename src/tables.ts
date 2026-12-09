@@ -22,7 +22,23 @@ export type Match = {
   notes: string[];
   // Dietary needs at the table nobody has confirmed here (option names).
   unconfirmed?: string[];
+  // Google's place types, saved with the match.
+  types?: string[];
+  primary_type?: string | null;
 };
+
+// Dietary needs Google confirms with a place type (same list as the search's
+// scoring). Checked here too, so tables searched before Google's listing
+// counted stop asking about it.
+const GOOGLE_DIET_TYPE: Record<string, string> = {
+  Halal: 'halal_restaurant',
+  Kosher: 'kosher_restaurant',
+};
+
+export function googleListed(option: string, m: Pick<Match, 'types' | 'primary_type'>): boolean {
+  const t = GOOGLE_DIET_TYPE[option];
+  return Boolean(t) && (m.primary_type === t || (m.types ?? []).includes(t));
+}
 
 export type TableStatus = 'gathering' | 'searching' | 'picking' | 'decided';
 export type Mode = 'dine_in' | 'takeout';

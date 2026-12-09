@@ -230,6 +230,20 @@ function inList(list: string[], serves: string[]): boolean {
 
 const DISTANCE_LIMIT_M: Record<string, number> = { walkable: 1600, short_drive: 10000, anywhere: 30000 };
 
+// Dietary needs Google can confirm with a place type. A place Google lists as
+// a halal (or kosher) restaurant counts as confirmed, and says so on the card.
+// The matches screen keeps its own copy of this list (src/tables.ts) for
+// tables searched before this change.
+export const GOOGLE_DIET_TYPE: Record<string, string> = {
+  Halal: 'halal_restaurant',
+  Kosher: 'kosher_restaurant',
+};
+
+export function googleListed(option: string, p: Pick<Place, 'types' | 'primary_type'>): boolean {
+  const t = GOOGLE_DIET_TYPE[option];
+  return Boolean(t) && (p.primary_type === t || p.types.includes(t));
+}
+
 // Dietary needs Google can't confirm, shown on the card without naming anyone.
 const UNCONFIRMABLE = ['Gluten-free', 'Dairy-free', 'Egg-free', 'Nut allergy', 'Shellfish allergy', 'Diabetic-friendly', 'Halal', 'Kosher', 'Low-carb'];
 const NOTE_LABEL: Record<string, string> = {
@@ -347,8 +361,8 @@ function scorePerson(person: Person, place: Place, cuisine: string | null, serve
   }
   if (person.dietary.includes('Pescatarian') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s += 0.5;
   if (person.dietary.includes('Shellfish allergy') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s -= 2.5;
-  if (person.dietary.includes('Halal') && /\bhalal\b/i.test(place.name)) s += 2;
-  if (person.dietary.includes('Kosher') && /\bkosher\b/i.test(place.name)) s += 2;
+  if (person.dietary.includes('Halal') && (googleListed('Halal', place) || /\bhalal\b/i.test(place.name))) s += 2;
+  if (person.dietary.includes('Kosher') && (googleListed('Kosher', place) || /\bkosher\b/i.test(place.name))) s += 2;
   // Someone has seen enough options here for this person's other needs.
   const others = person.dietary.filter((d) => d !== 'Vegetarian' && d !== 'Vegan' && confirmed.has(d)).length;
   s += Math.min(others, 2) * 0.7;
@@ -387,6 +401,9 @@ export function scorePlace(place: Place, people: Person[]): Match {
       ? `${joinNames(c.names)} confirmed ${label} options`
       : `${c.count} ${c.count === 1 ? 'person has' : 'people have'} confirmed ${label} options`);
   }
+  for (const option of Object.keys(GOOGLE_DIET_TYPE)) {
+    if (needed.has(option) && googleListed(option, place)) reasons.push(`Listed as ${NOTE_LABEL[option]} on Google`);
+  }
   const rated = results.filter((x) => x.r.rated != null);
   if (rated.length === 1) reasons.push(`${rated[0].person.name} rated the food ${rated[0].r.rated} out of 5`);
   else if (rated.length > 1) reasons.push(`${joinNames(rated.map((x) => x.person.name))} rated the food 4 or 5 out of 5`);
@@ -419,7 +436,7 @@ export function scorePlace(place: Place, people: Person[]): Match {
   const needs = new Set<string>();
   for (const p of people) {
     for (const d of p.dietary) {
-      if (confirmedHere.has(d)) continue;
+      if (confirmedHere.has(d) || googleListed(d, place)) continue;
       if (UNCONFIRMABLE.includes(d)) needs.add(d);
       if ((d === 'Vegetarian' || d === 'Vegan') && place.serves_vegetarian == null
         && !place.types.includes('vegan_restaurant') && !place.types.includes('vegetarian_restaurant')) {
