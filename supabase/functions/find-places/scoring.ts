@@ -212,15 +212,46 @@ const ALSO_COUNTS_AS: Record<string, string[]> = {
   Tapas: ['Spanish'],
 };
 
-// Everything a place counts as for favorites and skips: its cuisine, what
-// it also serves, and the broader cuisines those belong to.
+// The cuisine one of Google's labels stands for at this place, or null.
+// Labels the place's name shows are wrong don't count: a grilled-chicken
+// place listed as a chicken restaurant, a Pakistani place listed as Indian,
+// or an Ethiopian or Moroccan place listed as (West) African. A broad label
+// is narrowed by a clear name, so Middle Eastern on Istanbul Grill gives
+// Turkish.
+function labelCuisine(t: string | null, name: string): string | null {
+  if (!t) return null;
+  if (t === 'chicken_restaurant' && GRILLED_CHICKEN_NAME.test(name)) return null;
+  if (t === 'indian_restaurant' && PAKISTANI_NAME.test(name)) return 'Pakistani';
+  const listed = TYPE_CUISINE[t] ?? null;
+  if (!listed) return null;
+  for (const [re, c] of NARROW_FROM[listed] ?? []) if (re.test(name)) return c;
+  if (listed === 'West African' && OTHER_AFRICAN_NAME.test(name)) {
+    return /\b(ethiopian|eritrean|habesha)\b/i.test(name) ? 'Ethiopian' : null;
+  }
+  return listed;
+}
+
+// Everything a place counts as for favorites and skips: its main cuisine,
+// every other cuisine Google lists it under (a Japanese restaurant that is
+// also listed as a sushi restaurant counts for sushi fans), the broad label
+// behind a narrowed one (Mediterranean on a place we call Turkish), what it
+// also serves, and, through inList, the broader cuisines those belong to.
 export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
   const listed = [p.primary_type, ...p.types];
   const direct = new Set<string>(cuisine ? [cuisine] : []);
+  for (const t of listed) {
+    // Google's catch-all African label doesn't make an Ethiopian place West African.
+    if (t === 'african_restaurant' && listed.includes('ethiopian_restaurant')) continue;
+    const c = labelCuisine(t, p.name);
+    if (!c) continue;
+    direct.add(c);
+    // The broad label itself still counts, unless the name shows it's wrong.
+    const broad = t ? TYPE_CUISINE[t] : undefined;
+    if (broad && NARROW_FROM[broad]) direct.add(broad);
+  }
   for (const [re, types, c] of ALSO_SERVES) {
     if (re.test(p.name) || listed.some((t) => t && types.includes(t))) direct.add(c);
   }
-  if (listed.includes('chicken_restaurant') && !GRILLED_CHICKEN_NAME.test(p.name)) direct.add('Fried Chicken');
   return [...direct];
 }
 
