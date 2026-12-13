@@ -13,7 +13,7 @@
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { cuisineOf } from '../find-places/scoring.ts';
+import { cuisineOf, cuisinesOf } from '../find-places/scoring.ts';
 import { SAMPLE_PLACES } from '../find-places/sample.ts';
 import { areaKey, countryName, parseArea } from '../_shared/postcode.ts';
 
@@ -62,6 +62,7 @@ type Item = {
   place_id: string;
   name: string;
   cuisine: string | null;
+  cuisines: string[];
   address: string | null;
   maps_uri: string | null;
   website_uri: string | null;
@@ -88,6 +89,7 @@ function toItem(p: Cached, centers: LatLng[], sample = false): Item {
     place_id: p.place_id,
     name: p.name,
     cuisine: cuisineOf({ types: p.types ?? [], primary_type: p.primary_type, name: p.name }),
+    cuisines: cuisinesOf({ types: p.types ?? [], primary_type: p.primary_type, name: p.name }),
     address: p.address,
     maps_uri: p.maps_uri,
     website_uri: p.website_uri,
@@ -276,7 +278,7 @@ async function browse(admin: Admin, key: string | undefined, zips: Area[], budge
 async function search(admin: Admin, key: string | undefined, zips: Area[], q: string, budget: Budget): Promise<Item[]> {
   const words = q.toLowerCase();
   if (!key) {
-    return SAMPLES.filter((p) => `${p.name} ${cuisineOf({ ...p })}`.toLowerCase().includes(words))
+    return SAMPLES.filter((p) => `${p.name} ${cuisinesOf({ ...p }).join(' ')}`.toLowerCase().includes(words))
       .map((p) => toItem(p, [SAMPLE_CENTER], true)).sort(byDistance);
   }
   const points = await areaPoints(admin, key, zips, budget);

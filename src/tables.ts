@@ -7,6 +7,8 @@ export type Match = {
   place_id: string;
   name: string;
   cuisine: string | null;
+  // Every cuisine the place counts as, main one first (newer searches).
+  cuisines?: string[];
   price_level: number | null;
   rating: number | null;
   rating_count: number | null;
@@ -214,7 +216,7 @@ export function priceText(level: number | null, country?: string | null) {
 export function metaLine(m: Match, mode?: Mode, country?: string | null) {
   const parts = [
     mode ? (mode === 'takeout' ? 'Takeout' : 'Dine-in') : null,
-    m.cuisine ?? 'Restaurant',
+    m.cuisines?.length ? m.cuisines.join(', ') : m.cuisine ?? 'Restaurant',
     priceText(m.price_level, country),
     milesText(m.distance_m),
     m.closes_in_min != null && m.closes_in_min <= 90 ? `Closes in ${m.closes_in_min} min` : null,

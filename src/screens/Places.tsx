@@ -29,7 +29,7 @@ type Props = {
 const PAGE = 10;
 
 export function placeMeta(p: PlaceItem) {
-  return [p.cuisine ?? 'Restaurant', priceText(p.price_level), milesText(p.distance_m)].filter(Boolean).join(' · ');
+  return [p.cuisines?.length ? p.cuisines.join(', ') : p.cuisine ?? 'Restaurant', priceText(p.price_level), milesText(p.distance_m)].filter(Boolean).join(' · ');
 }
 
 // Remembered while the app is open, so going into a place and back doesn't

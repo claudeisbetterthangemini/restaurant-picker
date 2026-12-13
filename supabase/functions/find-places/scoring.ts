@@ -48,6 +48,8 @@ export type Fit = { user_id: string; name: string; level: 'great' | 'okay' | 'st
 
 export type Match = Place & {
   cuisine: string | null;
+  // Every cuisine the place stands for, main one first, for the card.
+  cuisines: string[];
   score: number;
   fit: Fit[];
   reasons: string[];
@@ -112,6 +114,84 @@ const TYPE_CUISINE: Record<string, string> = {
   vietnamese_restaurant: 'Vietnamese',
   chicken_wings_restaurant: 'Wings',
 };
+
+// Labels that also stand for cuisines on the app's list: a Korean barbecue
+// place counts as Korean and BBQ, a taco place as Mexican, and so on.
+const TYPE_ALSO: Record<string, string[]> = {
+  korean_barbecue_restaurant: ['Korean', 'BBQ'],
+  mongolian_barbecue_restaurant: ['BBQ'],
+  yakiniku_restaurant: ['Japanese', 'BBQ'],
+  yakitori_restaurant: ['Japanese'],
+  tonkatsu_restaurant: ['Japanese'],
+  south_indian_restaurant: ['Indian'],
+  north_indian_restaurant: ['Indian'],
+  bangladeshi_restaurant: ['Indian'],
+  sri_lankan_restaurant: ['Indian'],
+  nepalese_restaurant: ['Indian'],
+  taco_restaurant: ['Mexican'],
+  burrito_restaurant: ['Mexican'],
+  tex_mex_restaurant: ['Mexican'],
+  afghani_restaurant: ['Middle Eastern'],
+  israeli_restaurant: ['Middle Eastern'],
+  moroccan_restaurant: ['Mediterranean'],
+  portuguese_restaurant: ['Mediterranean'],
+  hot_pot_restaurant: ['Chinese'],
+  taiwanese_restaurant: ['Chinese'],
+  sichuan_restaurant: ['Chinese'],
+  cuban_restaurant: ['Caribbean'],
+  jamaican_restaurant: ['Caribbean'],
+  soul_food_restaurant: ['American'],
+  californian_restaurant: ['American'],
+  western_restaurant: ['American'],
+  cajun_restaurant: ['American', 'Seafood'],
+  hot_dog_restaurant: ['American'],
+  hot_dog_stand: ['American'],
+  fish_and_chips_restaurant: ['Seafood'],
+  oyster_bar_restaurant: ['Seafood'],
+  pizza_delivery: ['Pizza'],
+};
+
+// Google labels that say nothing at all about the place's food or style.
+// Takeout and delivery are read from the place's own takeout field.
+const GENERIC_TYPES = new Set([
+  'restaurant', 'food', 'establishment', 'point_of_interest', 'store', 'food_store', 'service',
+  'meal_takeaway', 'meal_delivery', 'food_delivery',
+]);
+// Labels that count for matching but aren't cuisines to show on the card.
+const HIDDEN_TYPES = new Set([
+  'family_restaurant', 'fine_dining_restaurant', 'fast_food_restaurant', 'buffet_restaurant', 'coffee_shop',
+]);
+const SHOWN_TYPES = new Set(['bakery', 'confectionery', 'deli', 'steak_house', 'kebab_shop']);
+// Plain names for labels the app has no cuisine of its own for.
+const TYPE_NAME: Record<string, string> = {
+  afghani_restaurant: 'Afghan',
+  korean_barbecue_restaurant: 'Korean BBQ',
+  mongolian_barbecue_restaurant: 'Mongolian BBQ',
+  tex_mex_restaurant: 'Tex-Mex',
+  taco_restaurant: 'Tacos',
+  burrito_restaurant: 'Burritos',
+  hot_dog_restaurant: 'Hot Dogs',
+  hot_dog_stand: 'Hot Dogs',
+  noodle_shop: 'Noodles',
+  bagel_shop: 'Bagels',
+  cake_shop: 'Cakes',
+  pastry_shop: 'Pastries',
+  donut_shop: 'Donuts',
+  dessert_shop: 'Desserts',
+  dessert_restaurant: 'Desserts',
+  ice_cream_shop: 'Ice Cream',
+  salad_shop: 'Salads',
+  bar_and_grill: 'Bar & Grill',
+  fine_dining_restaurant: 'Fine Dining',
+  fast_food_restaurant: 'Fast Food',
+  family_restaurant: 'Family Restaurant',
+  pizza_delivery: 'Pizza',
+};
+
+function labelName(t: string): string {
+  return TYPE_NAME[t] ?? t.replace(/_(restaurant|shop|stand|store)$/, '').split('_')
+    .map((w) => (w === 'and' ? '&' : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+}
 
 // Pakistani places are often listed on Google as Indian, so a clearly
 // Pakistani name wins over the listed type.
@@ -182,17 +262,38 @@ const NAME_CUISINE: [RegExp, string][] = [
   [SANDWICH_NAME, 'Sandwiches'],
   [/\bsteak/i, 'Steakhouse'],
   [/\b(trattoria|osteria|pasta)\b/i, 'Italian'],
-  [/\b(curry|tandoor|masala)\b/i, 'Indian'],
+  [/\b(tandoor[i]?|masala|biryani)\b/i, 'Indian'],
+  [/^(?!.*\b(thai|japanese|katsu|malaysian|caribbean|jamaican)\b).*\bcurry\b/i, 'Indian'],
   [/\b(gyros?|souvlaki)\b/i, 'Greek'],
   [/\bfalafel\b/i, 'Middle Eastern'],
-  [/\bbrunch\b/i, 'Brunch'],
+  [/\b(brunch|breakfast)\b/i, 'Brunch'],
+  // A cuisine named outright.
+  [/\bamerican\b/i, 'American'],
+  [/\bchinese\b/i, 'Chinese'],
+  [/\bjapanese\b/i, 'Japanese'],
+  [/\bkorean\b/i, 'Korean'],
+  [/\bvietnamese\b/i, 'Vietnamese'],
+  [/\b(indian|south indian|north indian|punjabi|hyderabadi|bengali)\b/i, 'Indian'],
+  [/\b(italian|italiano)\b/i, 'Italian'],
+  [/\b(mexican|mexicano)\b/i, 'Mexican'],
+  [/\bgreek\b/i, 'Greek'],
+  [/\bfrench\b/i, 'French'],
+  [/\b(ethiopian|eritrean|habesha)\b/i, 'Ethiopian'],
+  [/\b(caribbean|jamaican|trinidadian|haitian)\b/i, 'Caribbean'],
+  [/\bmediterranean\b/i, 'Mediterranean'],
+  [/\bmiddle eastern\b/i, 'Middle Eastern'],
+  [/\bseafood\b/i, 'Seafood'],
+  [/\b(afghan|afghani)\b/i, 'Afghan'],
+  [/\bafrican\b/i, 'African'],
+  [/\bsalads?\b/i, 'Salads'],
+  [/\bhalal\b/i, 'Halal'],
 ];
 
-const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi', 'Vietnamese', 'Middle Eastern', 'Lebanese', 'Turkish', 'Ethiopian']);
-const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen', 'British', 'Fried Chicken', 'Sandwiches']);
+const HEALTHY_CUISINES = new Set(['Mediterranean', 'Greek', 'Japanese', 'Sushi', 'Vietnamese', 'Middle Eastern', 'Lebanese', 'Turkish', 'Ethiopian', 'Salads', 'Juice', 'Acai', 'Poke']);
+const COMFORT_CUISINES = new Set(['Burgers', 'Pizza', 'BBQ', 'Wings', 'American', 'Deli', 'Steakhouse', 'Brunch', 'Ramen', 'British', 'Fried Chicken', 'Sandwiches', 'Hot Dogs', 'Soul Food', 'Bar & Grill', 'Pub', 'Gastropub', 'Tex-Mex', 'Bagels', 'Donuts']);
 const HEALTHY_TYPES = new Set(['vegan_restaurant', 'vegetarian_restaurant', 'salad_shop', 'juice_shop', 'acai_shop']);
 const COMFORT_TYPES = new Set(['fast_food_restaurant', 'diner', 'hamburger_restaurant', 'pizza_restaurant', 'barbecue_restaurant']);
-const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings', 'Malaysian', 'West African']);
+const SPICY_CUISINES = new Set(['Thai', 'Indian', 'Pakistani', 'Mexican', 'Korean', 'Ethiopian', 'Caribbean', 'Wings', 'Malaysian', 'West African', 'Hot Pot', 'Cajun', 'Sichuan', 'Jamaican']);
 const SEAFOOD_CUISINES = new Set(['Seafood', 'Sushi']);
 
 // A narrower cuisine also counts for the broader one it grew out of, so
@@ -212,47 +313,66 @@ const ALSO_COUNTS_AS: Record<string, string[]> = {
   Tapas: ['Spanish'],
 };
 
-// The cuisine one of Google's labels stands for at this place, or null.
-// Labels the place's name shows are wrong don't count: a grilled-chicken
-// place listed as a chicken restaurant, a Pakistani place listed as Indian,
-// or an Ethiopian or Moroccan place listed as (West) African. A broad label
-// is narrowed by a clear name, so Middle Eastern on Istanbul Grill gives
-// Turkish.
-function labelCuisine(t: string | null, name: string): string | null {
-  if (!t) return null;
-  if (t === 'chicken_restaurant' && GRILLED_CHICKEN_NAME.test(name)) return null;
-  if (t === 'indian_restaurant' && PAKISTANI_NAME.test(name)) return 'Pakistani';
-  const listed = TYPE_CUISINE[t] ?? null;
-  if (!listed) return null;
-  for (const [re, c] of NARROW_FROM[listed] ?? []) if (re.test(name)) return c;
-  if (listed === 'West African' && OTHER_AFRICAN_NAME.test(name)) {
-    return /\b(ethiopian|eritrean|habesha)\b/i.test(name) ? 'Ethiopian' : null;
+// What one of Google's labels stands for at this place. Every label counts.
+// A name can add to a label (Middle Eastern on Istanbul Grill also gives
+// Turkish; Indian on Karachi Grill also gives Pakistani), and where the name
+// shows the app's usual reading is wrong, the label's plain meaning stays (a
+// grilled-chicken place listed as a chicken restaurant still counts as
+// chicken, an Ethiopian place listed as African still counts as African).
+function labelCuisines(t: string, name: string, listed: string[]): string[] {
+  if (GENERIC_TYPES.has(t)) return [];
+  const out: string[] = [];
+  const mapped = TYPE_CUISINE[t];
+  if (!mapped) out.push(labelName(t));
+  else if (t === 'chicken_restaurant' && GRILLED_CHICKEN_NAME.test(name)) out.push('Chicken');
+  else if (mapped === 'West African' && (OTHER_AFRICAN_NAME.test(name) || listed.includes('ethiopian_restaurant'))) {
+    out.push('African');
+    if (/\b(ethiopian|eritrean|habesha)\b/i.test(name)) out.push('Ethiopian');
+  } else {
+    if (t === 'indian_restaurant' && PAKISTANI_NAME.test(name)) out.push('Pakistani');
+    for (const [re, c] of NARROW_FROM[mapped] ?? []) if (re.test(name)) { out.push(c); break; }
+    out.push(mapped);
   }
-  return listed;
+  out.push(...(TYPE_ALSO[t] ?? []));
+  return out;
 }
 
-// Everything a place counts as for favorites and skips: its main cuisine,
-// every other cuisine Google lists it under (a Japanese restaurant that is
-// also listed as a sushi restaurant counts for sushi fans), the broad label
-// behind a narrowed one (Mediterranean on a place we call Turkish), what it
-// also serves, and, through inList, the broader cuisines those belong to.
-export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
-  const listed = [p.primary_type, ...p.types];
-  const direct = new Set<string>(cuisine ? [cuisine] : []);
+// Every cuisine the place's name points to, not just the first.
+function nameCuisines(name: string): string[] {
+  return [...new Set(NAME_CUISINE.filter(([re]) => re.test(name)).map(([, c]) => c))];
+}
+
+const CUISINE_NAMES = new Set([...Object.values(TYPE_CUISINE), ...Object.values(TYPE_ALSO).flat()]);
+
+// Everything a place counts as: its main cuisine, what every one of Google's
+// labels stands for, every cuisine its name points to, and what it also
+// serves. The value says whether it belongs on the card (a sports-bar label
+// still counts for matching, but isn't a cuisine to show).
+function labelsOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  const add = (c: string, shown: boolean) => out.set(c, (out.get(c) ?? false) || shown);
+  if (cuisine) add(cuisine, true);
+  const listed = [p.primary_type, ...p.types].filter((t): t is string => Boolean(t));
   for (const t of listed) {
-    // Google's catch-all African label doesn't make an Ethiopian place West African.
-    if (t === 'african_restaurant' && listed.includes('ethiopian_restaurant')) continue;
-    const c = labelCuisine(t, p.name);
-    if (!c) continue;
-    direct.add(c);
-    // The broad label itself still counts, unless the name shows it's wrong.
-    const broad = t ? TYPE_CUISINE[t] : undefined;
-    if (broad && NARROW_FROM[broad]) direct.add(broad);
+    const shown = !HIDDEN_TYPES.has(t) && (/_(restaurant|shop|stand)$/.test(t) || SHOWN_TYPES.has(t));
+    for (const c of labelCuisines(t, p.name, listed)) add(c, shown || CUISINE_NAMES.has(c));
   }
+  for (const c of nameCuisines(p.name)) add(c, true);
   for (const [re, types, c] of ALSO_SERVES) {
-    if (re.test(p.name) || listed.some((t) => t && types.includes(t))) direct.add(c);
+    if (re.test(p.name) || listed.some((t) => types.includes(t))) add(c, true);
   }
-  return [...direct];
+  return out;
+}
+
+// The cuisines to show for a place, main one first.
+export function cuisinesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null = cuisineOf(p)): string[] {
+  return [...labelsOf(p, cuisine)].filter(([, shown]) => shown).map(([c]) => c);
+}
+
+// Everything a place counts as for favorites, skips, diets, spice and lean;
+// through inList, the broader cuisines those belong to count too.
+export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
+  return [...labelsOf(p, cuisine).keys()];
 }
 
 function inList(list: string[], serves: string[]): boolean {
@@ -303,7 +423,9 @@ export function cuisineOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>): st
   }
   if (listed) return listed;
   for (const [re, c] of NAME_CUISINE) if (re.test(p.name)) return c;
-  return null;
+  // Otherwise the plain name of its first label that says something.
+  const t = [p.primary_type, ...p.types].find((x) => x && !GENERIC_TYPES.has(x) && !HIDDEN_TYPES.has(x));
+  return t ? labelName(t) : null;
 }
 
 function joinNames(names: string[]): string {
@@ -316,6 +438,37 @@ function possessive(names: string[]): string {
   const joined = joinNames(names);
   return joined.endsWith('s') ? `${joined}'` : `${joined}'s`;
 }
+
+function hasType(p: Pick<Place, 'types' | 'primary_type'>, t: string): boolean {
+  return p.primary_type === t || p.types.includes(t);
+}
+
+// Cuisines that usually lean on what a dietary need rules out, worst first,
+// with how much each lowers that person's score.
+type DietRisk = { tiers: [string[], number][]; allergy?: boolean; good?: string[] };
+const SWEETS = ['Desserts', 'Bakery', 'Cakes', 'Pastries', 'Donuts', 'Ice Cream', 'Candy', 'Confectionery'];
+const STARCHY = ['Pizza', 'Sandwiches', 'Deli', 'Burgers', 'Italian', 'Ramen', 'Noodles', 'Dim Sum & Dumplings', 'Brunch', 'Fried Chicken', 'Bagels', 'Juice', ...SWEETS];
+const DIET_RISK: Record<string, DietRisk> = {
+  'Shellfish allergy': {
+    allergy: true,
+    tiers: [[['Seafood', 'Sushi'], 2.5], [['Thai', 'Vietnamese', 'Malaysian', 'Filipino', 'Chinese', 'Spanish', 'Tapas', 'Cajun', 'Caribbean'], 1]],
+  },
+  'Nut allergy': {
+    allergy: true,
+    tiers: [[['Thai', 'Malaysian', 'West African', 'Indian', 'Pakistani', 'Chinese', 'Vietnamese', 'Persian', 'Turkish', ...SWEETS], 1.5]],
+  },
+  'Gluten-free': {
+    tiers: [[['Pizza', 'Sandwiches', 'Deli', 'Burgers', 'Italian', 'Ramen', 'Noodles', 'Dim Sum & Dumplings', 'Brunch', 'Fried Chicken', 'British', 'Bagels', 'Bakery', 'Cakes', 'Pastries', 'Donuts'], 1.2], [['Chinese', 'Korean'], 0.5]],
+  },
+  'Dairy-free': {
+    tiers: [[['Pizza', 'Italian', 'French', 'Indian', 'Pakistani', 'Brunch', 'Mexican', 'Greek', 'Ice Cream', 'Desserts', 'Bakery', 'Cakes', 'Pastries'], 1.2]],
+  },
+  'Egg-free': {
+    tiers: [[['Brunch', 'Ramen', 'French', 'Bakery', 'Cakes', 'Pastries', 'Desserts', 'Donuts'], 1.2]],
+  },
+  'Low-carb': { tiers: [[STARCHY, 1]], good: ['Steakhouse', 'Seafood', 'Mediterranean', 'Greek', 'Salads', 'Korean BBQ'] },
+  'Diabetic-friendly': { tiers: [[STARCHY, 1]], good: ['Steakhouse', 'Seafood', 'Mediterranean', 'Greek', 'Salads'] },
+};
 
 type PersonResult = {
   score: number;
@@ -381,19 +534,30 @@ function scorePerson(person: Person, place: Place, serves: string[]): PersonResu
   if (spicy && person.spice === 'hot') { s += 0.5; r.spicy = true; }
   if (spicy && person.spice === 'mild') s -= 0.4 * strict;
 
-  // Diet.
-  const meatFree = person.dietary.includes('Vegetarian') || person.dietary.includes('Vegan');
-  if (meatFree) {
-    if (place.types.includes('vegan_restaurant') || place.types.includes('vegetarian_restaurant')) { s += 2; r.vegFriendly = true; }
-    else if (confirmed.has('Vegan') || (confirmed.has('Vegetarian') && !person.dietary.includes('Vegan'))) s += 1.2;
-    else if (place.serves_vegetarian === true) { s += 0.8; r.vegFriendly = true; }
+  // Diet. Google's vegan and vegetarian labels mean the place has those
+  // options, not that the whole menu is.
+  const vegan = person.dietary.includes('Vegan');
+  const veganListed = hasType(place, 'vegan_restaurant');
+  const vegetarianListed = hasType(place, 'vegetarian_restaurant');
+  if (vegan || person.dietary.includes('Vegetarian')) {
+    if (confirmed.has('Vegan') || (confirmed.has('Vegetarian') && !vegan)) s += 1.2;
+    else if (veganListed || (vegetarianListed && !vegan)) { s += 1.2; r.vegFriendly = true; }
+    else if (vegetarianListed || place.serves_vegetarian === true) { s += 0.8; r.vegFriendly = true; }
     else if (place.serves_vegetarian === false) s -= 2.5 * strict;
     else if (serves.includes('Steakhouse') || serves.includes('BBQ')) s -= 1.5 * strict;
   }
-  // Every cuisine a place is listed under counts here too, not just the main one.
-  const seafood = serves.some((c) => SEAFOOD_CUISINES.has(c));
-  if (person.dietary.includes('Pescatarian') && seafood) s += 0.5;
-  if (person.dietary.includes('Shellfish allergy') && seafood) s -= 2.5;
+  if (person.dietary.includes('Pescatarian') && serves.some((c) => SEAFOOD_CUISINES.has(c))) s += 0.5;
+  // Other needs nobody has confirmed here count against cuisines that lean on
+  // what this person can't have, using every cuisine the place counts as.
+  // Allergies weigh half again as much for someone with a serious allergy.
+  for (const need of person.dietary) {
+    const risk = DIET_RISK[need];
+    if (!risk || confirmed.has(need)) continue;
+    const weight = risk.allergy && person.severe_allergy ? 1.5 : 1;
+    const tier = risk.tiers.find(([list]) => serves.some((c) => list.includes(c)));
+    if (tier) s -= tier[1] * weight;
+    else if (risk.good && serves.some((c) => risk.good!.includes(c))) s += 0.5;
+  }
   if (person.dietary.includes('Halal') && (googleListed('Halal', place) || /\bhalal\b/i.test(place.name))) s += 2;
   if (person.dietary.includes('Kosher') && (googleListed('Kosher', place) || /\bkosher\b/i.test(place.name))) s += 2;
   // Someone has seen enough options here for this person's other needs.
@@ -419,6 +583,7 @@ export function levelFor(score: number): Fit['level'] {
 export function scorePlace(place: Place, people: Person[]): Match {
   const cuisine = cuisineOf(place);
   const serves = servesOf(place, cuisine);
+  const cuisines = cuisinesOf(place, cuisine);
   const results = people.map((p) => ({ person: p, r: scorePerson(p, place, serves) }));
   const scores = results.map((x) => x.r.score);
   const mean = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length);
@@ -443,11 +608,7 @@ export function scorePlace(place: Place, people: Person[]): Match {
   const fav = results.filter((x) => x.r.favorite).map((x) => x.person.name);
   if (fav.length) reasons.push(`A favorite cuisine for ${joinNames(fav)}`);
   if (results.some((x) => x.r.vegFriendly)) {
-    reasons.push(
-      place.types.includes('vegan_restaurant') ? 'An all-vegan menu'
-        : place.types.includes('vegetarian_restaurant') ? 'An all-vegetarian menu'
-          : 'Has vegetarian options, according to Google',
-    );
+    reasons.push(hasType(place, 'vegan_restaurant') ? 'Has vegan options, according to Google' : 'Has vegetarian options, according to Google');
   }
   const healthy = results.filter((x) => x.r.lean === 'healthy').map((x) => x.person.name);
   if (healthy.length) reasons.push(`Fits ${possessive(healthy)} lean toward healthy food`);
@@ -471,8 +632,9 @@ export function scorePlace(place: Place, people: Person[]): Match {
     for (const d of p.dietary) {
       if (confirmedHere.has(d) || googleListed(d, place)) continue;
       if (UNCONFIRMABLE.includes(d)) needs.add(d);
-      if ((d === 'Vegetarian' || d === 'Vegan') && place.serves_vegetarian == null
-        && !place.types.includes('vegan_restaurant') && !place.types.includes('vegetarian_restaurant')) {
+      if (d === 'Vegan' && !hasType(place, 'vegan_restaurant')) needs.add(d);
+      if (d === 'Vegetarian' && place.serves_vegetarian == null
+        && !hasType(place, 'vegan_restaurant') && !hasType(place, 'vegetarian_restaurant')) {
         needs.add(d);
       }
     }
@@ -491,6 +653,7 @@ export function scorePlace(place: Place, people: Person[]): Match {
   return {
     ...place,
     cuisine,
+    cuisines,
     score,
     fit: results.map((x) => ({ user_id: x.person.user_id, name: x.person.name, level: levelFor(x.r.score) })),
     reasons: reasons.slice(0, 3),
@@ -499,7 +662,9 @@ export function scorePlace(place: Place, people: Person[]): Match {
   };
 }
 
-// The best few, keeping the cuisines varied where the scores allow it.
+// The best few, keeping the cuisines varied where the scores allow it: a
+// place is passed over for variety only when every cuisine it counts as is
+// already on the list.
 export function pickMatches(places: Place[], people: Person[], count = 3): Match[] {
   const scored = places.map((p) => scorePlace(p, people)).sort((a, b) => b.score - a.score);
   const chosen: Match[] = [];
@@ -508,9 +673,9 @@ export function pickMatches(places: Place[], people: Person[], count = 3): Match
     if (chosen.length >= count) break;
     // Don't let variety pull in something far worse than the best match.
     if (chosen.length && m.score < chosen[0].score - 3) break;
-    if (m.cuisine && cuisines.has(m.cuisine)) continue;
+    if (m.cuisines.length && m.cuisines.every((c) => cuisines.has(c))) continue;
     chosen.push(m);
-    if (m.cuisine) cuisines.add(m.cuisine);
+    for (const c of m.cuisines) cuisines.add(c);
   }
   for (const m of scored) {
     if (chosen.length >= count) break;

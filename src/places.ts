@@ -7,6 +7,8 @@ export type PlaceItem = {
   place_id: string;
   name: string;
   cuisine: string | null;
+  // Every cuisine the place counts as, main one first.
+  cuisines?: string[];
   address: string | null;
   maps_uri: string | null;
   website_uri: string | null;
