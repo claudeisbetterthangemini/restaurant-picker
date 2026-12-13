@@ -47,8 +47,6 @@ function takeAdminFromUrl() {
 }
 const startAdmin = takeAdminFromUrl();
 
-// Coming back to the app after this long counts as opening it again.
-const REOPEN_AFTER_MS = 5 * 60 * 1000;
 let askedThisLaunch = false;
 
 const TABLE_KEY = 'current-table';
@@ -136,10 +134,11 @@ export default function App() {
     askForNotifications('open');
   }, [ready]);
   useEffect(() => {
-    let hiddenAt = 0;
+    // Coming back to the app from anywhere counts as opening it again.
+    let wasHidden = false;
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt >= REOPEN_AFTER_MS) askForNotifications('open');
+      if (document.visibilityState === 'hidden') wasHidden = true;
+      else if (wasHidden) { wasHidden = false; askForNotifications('open'); }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
