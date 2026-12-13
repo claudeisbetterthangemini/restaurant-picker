@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deleteMeal, myMeals, type MyMeal } from '../feedback';
+import { placeNames } from '../places';
 
 type Props = { onRate: (tableId: string) => void; onBack: () => void };
 
@@ -55,7 +56,16 @@ export default function Meals({ onRate, onBack }: Props) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setMeals(await myMeals());
+      const list = await myMeals();
+      setMeals(list);
+      // Meals older than 30 days have no stored name; look those up.
+      const ids = [...new Set(list.filter((m) => !m.place_name && m.place_id).map((m) => m.place_id!))];
+      if (ids.length) {
+        placeNames(ids)
+          .then((names) => setMeals((cur) => (cur ?? []).map((m) => (
+            !m.place_name && m.place_id && names[m.place_id] ? { ...m, place_name: names[m.place_id] } : m))))
+          .catch(() => { /* keep the plain wording */ });
+      }
     } catch (e) {
       setError((e as Error).message);
     }

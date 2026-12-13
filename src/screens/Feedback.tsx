@@ -4,6 +4,7 @@ import {
   type Dish, type DishEntry, type Feedback as FeedbackRow,
 } from '../feedback';
 import { listNames, loadTable, numberWord, type Member, type TableRow } from '../tables';
+import { placeNames } from '../places';
 
 type Props = { tableId: string; userId: string; onDone: () => void };
 
@@ -133,6 +134,7 @@ export default function Feedback({ tableId, userId, onDone }: Props) {
   const [note, setNote] = useState('');
   const [ordered, setOrdered] = useState<DishEntry[]>([{ name: '', rating: null }]);
 
+  const [lookedUp, setLookedUp] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const foodRef = useRef<HTMLHeadingElement>(null);
@@ -146,6 +148,11 @@ export default function Feedback({ tableId, userId, onDone }: Props) {
         if (!data || data.table.status !== 'decided' || !data.table.chosen_place_id) { setState('missing'); return; }
         setTable(data.table);
         setMembers(data.members);
+        const chosenId = data.table.chosen_place_id;
+        if (!data.table.matches?.find((m) => m.place_id === chosenId)?.name) {
+          // An older meal: its stored name was trimmed, so look it up.
+          placeNames([chosenId]).then((n) => { if (live && n[chosenId]) setLookedUp(n[chosenId]); }).catch(() => {});
+        }
         const [list, mine] = await Promise.all([placeDishes(data.table.chosen_place_id), myFeedback(tableId, userId)]);
         if (!live) return;
         setDishes(list);
@@ -191,7 +198,7 @@ export default function Feedback({ tableId, userId, onDone }: Props) {
   }
 
   const takeout = table.mode === 'takeout';
-  const place = table.matches?.find((m) => m.place_id === table.chosen_place_id)?.name ?? 'the meal';
+  const place = table.matches?.find((m) => m.place_id === table.chosen_place_id)?.name ?? lookedUp ?? 'the meal';
   const others = members.filter((m) => m.user_id !== userId).map((m) => m.display_name);
   const header = `${takeout ? 'Takeout' : 'Dine-in'}${others.length ? ` with ${listNames(others)}` : ''}`;
   const optionCount = table.matches?.length ?? 3;

@@ -89,6 +89,17 @@ export async function placeDetails(placeId: string) {
   return (await call<{ place: PlaceItem }>({ action: 'place', place_id: placeId }, "We couldn't load this place. Try again.")).place;
 }
 
+// Names for places your tables chose, for meals older than 30 days.
+export async function placeNames(placeIds: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < placeIds.length; i += 20) {
+    const { data, error } = await supabase.functions.invoke('place-names', { body: { place_ids: placeIds.slice(i, i + 20) } });
+    if (error || !data?.ok) break;
+    Object.assign(out, data.names ?? {});
+  }
+  return out;
+}
+
 export async function saveAreas(userId: string, areas: string[]) {
   const { error } = await supabase.from('profiles').update({ areas }).eq('id', userId);
   if (error) throw new Error("We couldn't save your areas. Check your connection and try again.");

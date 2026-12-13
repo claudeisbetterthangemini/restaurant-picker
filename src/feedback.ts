@@ -90,7 +90,7 @@ export async function setReminder(tableId: string, minutes: number): Promise<str
 
 export { matchDishes, sameDish } from './dishmatch';
 
-export type MyMeal = MealToRate & { rated: boolean };
+export type MyMeal = MealToRate & { rated: boolean; place_id: string | null };
 
 export async function myMeals(): Promise<MyMeal[]> {
   const { data, error } = await supabase.rpc('my_meals');
