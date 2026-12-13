@@ -359,6 +359,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [deciding, setDeciding] = useState(false);
+  const [confirmEarly, setConfirmEarly] = useState(false);
   const saving = useRef(false);
   const { info, refresh } = useTableInfo(table.id, matches.map((m) => m.place_id).join('|'));
 
@@ -401,6 +402,8 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
   const waiting = members.filter((m) => !done(m)).map((m) => (m.user_id === userId ? 'you' : m.display_name));
   const someonePicked = members.some((m) => m.first_pick != null);
   const names = members.map((m) => m.display_name);
+  const pickedOthers = members.filter((m) => m.user_id !== userId && m.first_pick != null).map((m) => m.display_name);
+  const waitingSentence = `${capitalize(listNames(waiting))} ${waiting.length === 1 && waiting[0] !== 'you' ? "hasn't" : "haven't"} finished picking.`;
 
   let status = solo
     ? (deciding ? 'Got it. Opening your choice…' : 'Choose the place you want. One tap and you’re done.')
@@ -442,18 +445,33 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
       ))}
 
       {isHost && someonePicked && waiting.length > 0 && (
-        <div className="stack-6">
-          <button
-            className="btn btn-dark"
-            onClick={async () => {
-              setError(null);
-              try { await decideNow(table.id); await reload(); } catch (e) { setError((e as Error).message); }
-            }}
-          >
-            Decide with the picks so far
-          </button>
-          <p className="hint center">For when someone has wandered off. Their picks won't count.</p>
-        </div>
+        !confirmEarly ? (
+          <div className="stack-6">
+            <button className="btn btn-dark" onClick={() => { setError(null); setConfirmEarly(true); }}>
+              Decide with the picks so far
+            </button>
+            <p className="hint center">For when someone has wandered off. Their unfinished picks won't count.</p>
+          </div>
+        ) : (
+          <div className="stack-6 center-col">
+            <p className="hint center">
+              Are you sure? {waitingSentence} If you decide now, their unfinished picks won't count.
+            </p>
+            <div className="row-8">
+              <button
+                className="btn-outline"
+                onClick={async () => {
+                  setError(null);
+                  try { await decideNow(table.id); await reload(); } catch (e) { setError((e as Error).message); }
+                  setConfirmEarly(false);
+                }}
+              >
+                Yes, decide now
+              </button>
+              <button className="btn-outline" onClick={() => setConfirmEarly(false)}>Keep waiting</button>
+            </div>
+          </div>
+        )
       )}
 
       {isHost && (
@@ -462,7 +480,10 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
             <button className="link-btn" onClick={() => setConfirmReset(true)}>Search again</button>
           ) : (
             <div className="stack-6 center-col">
-              <p className="hint center">This clears everyone's picks and goes back to the table.</p>
+              <p className="hint center">
+                Are you sure? This clears everyone's picks{pickedOthers.length ? `, including ${listNames(pickedOthers)}'s,` : ''} and
+                everyone has to pick again from the new list.
+              </p>
               <div className="row-8">
                 <button
                   className="btn-outline"
@@ -470,7 +491,7 @@ function Matches({ table, members, userId, isHost, onHome, reload }: ViewProps) 
                     try { await resetSearch(table.id); await reload(); } catch (e) { setError((e as Error).message); }
                   }}
                 >
-                  Clear and search again
+                  Yes, clear and search again
                 </button>
                 <button className="btn-outline" onClick={() => setConfirmReset(false)}>Keep these</button>
               </div>
@@ -756,4 +777,8 @@ function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRa
       </main>
     </div>
   );
+}
+
+function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
