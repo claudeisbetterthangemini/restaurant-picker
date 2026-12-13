@@ -14,6 +14,18 @@ export type PushState =
 
 export { isStandalone };
 
+// Screens that show whether this phone gets notifications listen here, so
+// turning them on in one place updates the others straight away.
+const changeListeners = new Set<(s: PushState) => void>();
+export function onPushChange(cb: (s: PushState) => void) {
+  changeListeners.add(cb);
+  return () => { changeListeners.delete(cb); };
+}
+function announce(s: PushState) {
+  changeListeners.forEach((cb) => cb(s));
+  return s;
+}
+
 function supported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
@@ -49,6 +61,10 @@ async function saveSubscription(sub: PushSubscription) {
 
 // Must be called straight from a tap: iPhones only ask for permission then.
 export async function turnOnPush(): Promise<PushState> {
+  return announce(await askAndSubscribe());
+}
+
+async function askAndSubscribe(): Promise<PushState> {
   if (!supported()) return isIos() && !isStandalone() ? 'needs-install' : 'unsupported';
   const permission = await Notification.requestPermission();
   if (permission === 'denied') return 'blocked';

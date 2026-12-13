@@ -1,10 +1,85 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, type Profile } from '../supabase';
 import {
   BUDGET, CUISINES, DIETARY, DISTANCE, FAMILIARITY, LEAN, PICKINESS, SPICE, type Choice,
 } from '../options';
 import CountryPicker from './CountryPicker';
 import { countryOf, moneySign } from '../region';
+import { onPushChange, pushState, sendTestNotification, turnOnPush, type PushState } from '../push';
+import { NotifyHelp, setNeverNotify } from '../NotifyPrompt';
+
+// Settings > Notifications: this phone's state, a way to turn them on any
+// time (also after "Never ask me again"), and whether to keep being asked.
+function NotificationSettings({ userId, askMe, onAskMe }: { userId: string; askMe: boolean; onAskMe: (v: boolean) => void }) {
+  const [push, setPush] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState<'on' | 'test' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tested, setTested] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    pushState().then((s) => { if (live) setPush(s); });
+    const stop = onPushChange(setPush);
+    return () => { live = false; stop(); };
+  }, []);
+
+  async function turnOn() {
+    setBusy('on');
+    setError(null);
+    try {
+      const s = await turnOnPush(); // starts inside the tap, as iPhones need
+      if (s === 'on' && !askMe) {
+        await setNeverNotify(userId, false).catch(() => {});
+        onAskMe(true);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function test() {
+    setBusy('test');
+    setError(null);
+    try {
+      await sendTestNotification();
+      setTested(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <fieldset className="section">
+      <legend className="section-title">Notifications</legend>
+      <p className="hint">We use them to remind you to rate your meal after your table chooses a place.</p>
+      {push === 'on' && (
+        <p className="status-box" role="status">
+          This phone gets notifications.{' '}
+          <button type="button" className="link-btn link-strong" onClick={test} disabled={busy !== null}>
+            {busy === 'test' ? 'Sending…' : tested ? 'Test sent. Send another' : 'Send a test'}
+          </button>
+        </p>
+      )}
+      {push === 'off' && (
+        <button type="button" className="btn btn-dark" onClick={turnOn} disabled={busy !== null}>
+          {busy === 'on' ? 'Asking…' : 'Turn on notifications'}
+        </button>
+      )}
+      {push && <NotifyHelp state={push} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {push !== 'on' && (
+        <div className="check-row">
+          <input id="ask-notify" type="checkbox" checked={askMe} onChange={(e) => onAskMe(e.target.checked)} />
+          <label htmlFor="ask-notify">Ask me to turn them on when I open the app and when a table chooses a place</label>
+        </div>
+      )}
+    </fieldset>
+  );
+}
 
 type Props = {
   userId: string;
@@ -73,6 +148,7 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
   const [country, setCountry] = useState(() => countryOf(profile?.country));
   const sign = moneySign(country);
   const budgetChoices = BUDGET.map((c) => ({ ...c, label: sign.repeat(c.label.length) }));
+  const [askMe, setAskMe] = useState(!profile?.never_notify);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +177,8 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
       lean,
       budget: Number(budget),
       country,
+      never_notify: !askMe,
+      never_notify_at: askMe ? null : (profile?.never_notify ? undefined : new Date().toISOString()),
       preferences_saved_at: new Date().toISOString(),
     };
     const { data, error } = await supabase.from('profiles').upsert(row).select('*').single();
@@ -227,6 +305,8 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
         <Segmented legend="How far will you go?" choices={DISTANCE} value={distance} onChange={setDistance} />
         <Segmented legend="I usually lean" choices={LEAN} value={lean} onChange={setLean} />
         <Segmented legend="Budget" choices={budgetChoices} value={budget} onChange={setBudget} />
+
+        {!firstTime && <NotificationSettings userId={userId} askMe={askMe} onAskMe={setAskMe} />}
 
         {error && <p className="error" role="alert">{error}</p>}
 

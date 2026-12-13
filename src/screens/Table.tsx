@@ -4,6 +4,7 @@ import {
   ORDINAL, ratingLine, resetSearch, setPicks, setSetup, tally, watchTable, type Match, type Member, type Mode, type TableRow,
 } from '../tables';
 import RemindCard from './RemindCard';
+import { askOnceForTable } from '../NotifyPrompt';
 import { confirmDietary, optionWord, setMenuLink, tablePlaceInfo, type TablePlaceInfo } from '../places';
 import { DIETARY } from '../options';
 import CountryPicker from './CountryPicker';
@@ -693,6 +694,9 @@ function Decision({ table, members, userId, onHome, onRate }: ViewProps & { onRa
   const takeout = table.mode === 'takeout';
   const { info } = useTableInfo(table.id, chosen?.place_id ?? '');
   const menuUrl = chosen ? info.get(chosen.place_id)?.menu_url : null;
+
+  // Each table that chooses a place asks once more to turn on notifications.
+  useEffect(() => { askOnceForTable(table.id); }, [table.id]);
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');

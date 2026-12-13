@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { myReminder, setReminder, type Reminder } from '../feedback';
-import { pushState, sendTestNotification, turnOnPush, type PushState } from '../push';
+import { onPushChange, pushState, sendTestNotification, turnOnPush, type PushState } from '../push';
 import type { TableRow } from '../tables';
 import { isAndroid, isStandalone } from '../install';
 
@@ -30,6 +30,7 @@ export default function RemindCard({ table, userId, onRate }: Props) {
     pushState().then((s) => { if (live) setPush(s); });
     return () => { live = false; };
   }, [table.id, userId]);
+  useEffect(() => onPushChange(setPush), []);
 
   async function enablePush() {
     setBusy('push');

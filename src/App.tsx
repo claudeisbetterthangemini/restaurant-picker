@@ -12,7 +12,8 @@ import Admin from './screens/Admin';
 import Meals from './screens/Meals';
 import { isAdmin as checkAdmin } from './admin';
 import type { PlaceItem } from './places';
-import { forgetThisPhone, rejoinThisPhone } from './push';
+import { forgetThisPhone, pushState, rejoinThisPhone, type PushState } from './push';
+import NotifyPrompt, { askForNotifications, onAskForNotifications, type AskReason } from './NotifyPrompt';
 import { clearPendingCode, joinTable, pendingCode, takeCodeFromUrl } from './tables';
 import InstallHint from './InstallHint';
 import { setMyCountry } from './region';
@@ -45,6 +46,10 @@ function takeAdminFromUrl() {
   return true;
 }
 const startAdmin = takeAdminFromUrl();
+
+// Coming back to the app after this long counts as opening it again.
+const REOPEN_AFTER_MS = 5 * 60 * 1000;
+let askedThisLaunch = false;
 
 const TABLE_KEY = 'current-table';
 function savedTable() {
@@ -112,6 +117,44 @@ export default function App() {
   }, [userId, loadProfile]);
 
   const ready = Boolean(userId && profile?.preferences_saved_at);
+
+  // Ask to turn on notifications each time the app opens and each time a
+  // table chooses a place, until the person ticks "Never ask me again".
+  const [notify, setNotify] = useState<{ reason: AskReason; state: PushState } | null>(null);
+  const askRef = useRef({ ready, never: false, view });
+  askRef.current = { ready, never: Boolean(profile?.never_notify), view };
+  useEffect(() => onAskForNotifications(async (reason) => {
+    const now = askRef.current;
+    if (!now.ready || now.never || now.view === 'preferences') return;
+    const state = await pushState();
+    if (state === 'on' || askRef.current.never) return;
+    setNotify((cur) => (cur && reason === 'open' ? cur : { reason, state }));
+  }), []);
+  useEffect(() => {
+    if (!ready || askedThisLaunch) return;
+    askedThisLaunch = true;
+    askForNotifications('open');
+  }, [ready]);
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= REOPEN_AFTER_MS) askForNotifications('open');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+  useEffect(() => { if (!userId) setNotify(null); }, [userId]);
+  const notifySheet = notify && session ? (
+    <NotifyPrompt
+      reason={notify.reason}
+      state={notify.state}
+      userId={session.user.id}
+      onState={(state) => setNotify((cur) => (cur ? { ...cur, state } : cur))}
+      onNever={() => { setProfile((p) => (p ? { ...p, never_notify: true } : p)); setNotify(null); }}
+      onClose={() => setNotify(null)}
+    />
+  ) : null;
   // Wording, distances and money signs follow the person's country. Set
   // before anything below renders with it.
   setMyCountry(profile?.country);
@@ -204,92 +247,101 @@ export default function App() {
 
   const firstTime = !profile?.preferences_saved_at;
 
-  if (firstTime || view === 'preferences') {
+  const page = (() => {
+    if (firstTime || view === 'preferences') {
+      return (
+        <Preferences
+          userId={session.user.id}
+          profile={profile}
+          firstTime={firstTime}
+          onSaved={(p) => {
+            setProfile(p);
+            setView('home');
+            window.scrollTo(0, 0);
+          }}
+          onCancel={firstTime ? undefined : () => { setView('home'); window.scrollTo(0, 0); }}
+        />
+      );
+    }
+
+    if (view === 'rate' && rateId) {
+      return (
+        <Feedback
+          key={rateId}
+          tableId={rateId}
+          userId={session.user.id}
+          onDone={() => { setRateId(null); setView(rateBack); window.scrollTo(0, 0); }}
+        />
+      );
+    }
+
+    if (view === 'meals') {
+      return <Meals onRate={(id) => { openRate(id); setRateBack('meals'); }} onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
+    }
+
+    if (view === 'admin' && admin) {
+      return <Admin onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
+    }
+
+    if (view === 'place' && place) {
+      return (
+        <PlaceDetail
+          key={place.place_id}
+          place={place}
+          name={profile?.display_name ?? ''}
+          onBack={() => { setView('places'); window.scrollTo(0, 0); }}
+        />
+      );
+    }
+
+    if (view === 'places' || view === 'place') {
+      return (
+        <Places
+          userId={session.user.id}
+          areas={profile?.areas ?? []}
+          onAreasChange={(areas) => setProfile((p) => (p ? { ...p, areas } : p))}
+          onOpenPlace={(p) => { setPlace(p); setView('place'); window.scrollTo(0, 0); }}
+          onBack={() => { setView('home'); window.scrollTo(0, 0); }}
+        />
+      );
+    }
+
+    if (view === 'table' && tableId) {
+      return (
+        <TableScreen
+          key={tableId}
+          tableId={tableId}
+          userId={session.user.id}
+          onHome={() => { saveTable(null); setView('home'); window.scrollTo(0, 0); }}
+          onRate={openRate}
+        />
+      );
+    }
+
     return (
-      <Preferences
-        userId={session.user.id}
-        profile={profile}
-        firstTime={firstTime}
-        onSaved={(p) => {
-          setProfile(p);
-          setView('home');
-          window.scrollTo(0, 0);
-        }}
-        onCancel={firstTime ? undefined : () => { setView('home'); window.scrollTo(0, 0); }}
-      />
+      <>
+        <Home
+          userId={session.user.id}
+          name={profile?.display_name ?? ''}
+          joinError={joinError}
+          onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
+          onRate={openRate}
+          onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
+          onPlaces={() => { setView('places'); window.scrollTo(0, 0); }}
+          onMeals={() => { setView('meals'); window.scrollTo(0, 0); }}
+          isAdmin={admin}
+          onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
+          onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
+        />
+        <InstallHint />
+      </>
     );
-  }
-
-  if (view === 'rate' && rateId) {
-    return (
-      <Feedback
-        key={rateId}
-        tableId={rateId}
-        userId={session.user.id}
-        onDone={() => { setRateId(null); setView(rateBack); window.scrollTo(0, 0); }}
-      />
-    );
-  }
-
-  if (view === 'meals') {
-    return <Meals onRate={(id) => { openRate(id); setRateBack('meals'); }} onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
-  }
-
-  if (view === 'admin' && admin) {
-    return <Admin onBack={() => { setView('home'); window.scrollTo(0, 0); }} />;
-  }
-
-  if (view === 'place' && place) {
-    return (
-      <PlaceDetail
-        key={place.place_id}
-        place={place}
-        name={profile?.display_name ?? ''}
-        onBack={() => { setView('places'); window.scrollTo(0, 0); }}
-      />
-    );
-  }
-
-  if (view === 'places' || view === 'place') {
-    return (
-      <Places
-        userId={session.user.id}
-        areas={profile?.areas ?? []}
-        onAreasChange={(areas) => setProfile((p) => (p ? { ...p, areas } : p))}
-        onOpenPlace={(p) => { setPlace(p); setView('place'); window.scrollTo(0, 0); }}
-        onBack={() => { setView('home'); window.scrollTo(0, 0); }}
-      />
-    );
-  }
-
-  if (view === 'table' && tableId) {
-    return (
-      <TableScreen
-        key={tableId}
-        tableId={tableId}
-        userId={session.user.id}
-        onHome={() => { saveTable(null); setView('home'); window.scrollTo(0, 0); }}
-        onRate={openRate}
-      />
-    );
-  }
+  })();
 
   return (
     <>
-      <Home
-        userId={session.user.id}
-        name={profile?.display_name ?? ''}
-        joinError={joinError}
-        onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
-        onRate={openRate}
-        onEditPreferences={() => { setView('preferences'); window.scrollTo(0, 0); }}
-        onPlaces={() => { setView('places'); window.scrollTo(0, 0); }}
-        onMeals={() => { setView('meals'); window.scrollTo(0, 0); }}
-        isAdmin={admin}
-        onAdmin={() => { setView('admin'); window.scrollTo(0, 0); }}
-        onSignOut={async () => { saveTable(null); setTableId(null); await forgetThisPhone(); supabase.auth.signOut(); }}
-      />
-      <InstallHint />
+      {page}
+      {!firstTime && view !== 'preferences' && notifySheet}
     </>
   );
 }

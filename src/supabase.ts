@@ -36,4 +36,6 @@ export type Profile = {
   // ISO country code, or null to go by the phone's setting.
   country?: string | null;
   preferences_saved_at: string | null;
+  // Ticked "Never ask me again" on the prompt to turn on notifications.
+  never_notify?: boolean;
 };
