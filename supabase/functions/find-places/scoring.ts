@@ -326,7 +326,7 @@ type PersonResult = {
   rated: number | null;
 };
 
-function scorePerson(person: Person, place: Place, cuisine: string | null, serves: string[]): PersonResult {
+function scorePerson(person: Person, place: Place, serves: string[]): PersonResult {
   const strict = person.pickiness === 'very_picky' ? 1.5 : person.pickiness === 'not_picky' ? 0.6 : 1;
   let s = 1;
   const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false, rated: null };
@@ -388,10 +388,12 @@ function scorePerson(person: Person, place: Place, cuisine: string | null, serve
     else if (confirmed.has('Vegan') || (confirmed.has('Vegetarian') && !person.dietary.includes('Vegan'))) s += 1.2;
     else if (place.serves_vegetarian === true) { s += 0.8; r.vegFriendly = true; }
     else if (place.serves_vegetarian === false) s -= 2.5 * strict;
-    else if (cuisine === 'Steakhouse' || cuisine === 'BBQ') s -= 1.5 * strict;
+    else if (serves.includes('Steakhouse') || serves.includes('BBQ')) s -= 1.5 * strict;
   }
-  if (person.dietary.includes('Pescatarian') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s += 0.5;
-  if (person.dietary.includes('Shellfish allergy') && cuisine && SEAFOOD_CUISINES.has(cuisine)) s -= 2.5;
+  // Every cuisine a place is listed under counts here too, not just the main one.
+  const seafood = serves.some((c) => SEAFOOD_CUISINES.has(c));
+  if (person.dietary.includes('Pescatarian') && seafood) s += 0.5;
+  if (person.dietary.includes('Shellfish allergy') && seafood) s -= 2.5;
   if (person.dietary.includes('Halal') && (googleListed('Halal', place) || /\bhalal\b/i.test(place.name))) s += 2;
   if (person.dietary.includes('Kosher') && (googleListed('Kosher', place) || /\bkosher\b/i.test(place.name))) s += 2;
   // Someone has seen enough options here for this person's other needs.
@@ -417,7 +419,7 @@ export function levelFor(score: number): Fit['level'] {
 export function scorePlace(place: Place, people: Person[]): Match {
   const cuisine = cuisineOf(place);
   const serves = servesOf(place, cuisine);
-  const results = people.map((p) => ({ person: p, r: scorePerson(p, place, cuisine, serves) }));
+  const results = people.map((p) => ({ person: p, r: scorePerson(p, place, serves) }));
   const scores = results.map((x) => x.r.score);
   const mean = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length);
   const min = scores.length ? Math.min(...scores) : 0;
