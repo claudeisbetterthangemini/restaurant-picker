@@ -370,7 +370,7 @@ export function cuisinesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cu
 }
 
 // Everything a place counts as for favorites, skips, diets, spice and lean;
-// through inList, the broader cuisines those belong to count too.
+// through matchCount, the broader cuisines those belong to count too.
 export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuisine: string | null): string[] {
   return [...labelsOf(p, cuisine).keys()];
 }
