@@ -375,8 +375,12 @@ export function servesOf(p: Pick<Place, 'types' | 'primary_type' | 'name'>, cuis
   return [...labelsOf(p, cuisine).keys()];
 }
 
-function inList(list: string[], serves: string[]): boolean {
-  return serves.some((c) => list.includes(c) || (ALSO_COUNTS_AS[c] ?? []).some((x) => list.includes(x)));
+// How many entries of someone's list (favorites or skips) this place matches,
+// through any of its labels. Each of the person's cuisines counts once, even
+// when two labels point to it (sushi_restaurant and japanese_restaurant both
+// match a Japanese favorite once; Sushi and Japanese favorites match twice).
+function matchCount(list: string[], serves: string[]): number {
+  return list.filter((x) => serves.some((c) => c === x || (ALSO_COUNTS_AS[c] ?? []).includes(x))).length;
 }
 
 const DISTANCE_LIMIT_M: Record<string, number> = { walkable: 1600, short_drive: 10000, anywhere: 30000 };
@@ -472,7 +476,7 @@ const DIET_RISK: Record<string, DietRisk> = {
 
 type PersonResult = {
   score: number;
-  favorite: boolean;
+  favorites: number;
   lean: 'healthy' | 'comfort' | null;
   spicy: boolean;
   vegFriendly: boolean;
@@ -482,7 +486,7 @@ type PersonResult = {
 function scorePerson(person: Person, place: Place, serves: string[]): PersonResult {
   const strict = person.pickiness === 'very_picky' ? 1.5 : person.pickiness === 'not_picky' ? 0.6 : 1;
   let s = 1;
-  const r: PersonResult = { score: 0, favorite: false, lean: null, spicy: false, vegFriendly: false, rated: null };
+  const r: PersonResult = { score: 0, favorites: 0, lean: null, spicy: false, vegFriendly: false, rated: null };
   const confirmed = new Set((place.confirmed ?? []).map((c) => c.option));
 
   // Places you know: your own food rating counts for a lot, and whether you
@@ -500,8 +504,13 @@ function scorePerson(person: Person, place: Place, serves: string[]): PersonResu
     s += 0.4;
   }
 
-  if (inList(person.favorite_cuisines, serves)) { s += 2; r.favorite = true; }
-  if (inList(person.skip_cuisines, serves)) s -= 4 * strict;
+  // Every matching favorite adds and every matching skip takes away:
+  // +2 for the first favorite and +1 for each more; -4 for the first skip and
+  // -2 for each more (times how picky the person is). No cap.
+  const favs = matchCount(person.favorite_cuisines, serves);
+  if (favs > 0) { s += 2 + (favs - 1); r.favorites = favs; }
+  const skips = matchCount(person.skip_cuisines, serves);
+  if (skips > 0) s -= (4 + 2 * (skips - 1)) * strict;
 
   // Budget: 1 = $, 2 = $$, 3 = $$$ (Google's 4 counts as $$$ and over).
   if (place.price_level != null && person.budget != null) {
@@ -605,8 +614,12 @@ export function scorePlace(place: Place, people: Person[]): Match {
   const rated = results.filter((x) => x.r.rated != null);
   if (rated.length === 1) reasons.push(`${rated[0].person.name} rated the food ${rated[0].r.rated} out of 5`);
   else if (rated.length > 1) reasons.push(`${joinNames(rated.map((x) => x.person.name))} rated the food 4 or 5 out of 5`);
-  const fav = results.filter((x) => x.r.favorite).map((x) => x.person.name);
-  if (fav.length) reasons.push(`A favorite cuisine for ${joinNames(fav)}`);
+  const fav = results.filter((x) => x.r.favorites > 0);
+  if (fav.length && fav.every((x) => x.r.favorites === 1)) {
+    reasons.push(`A favorite cuisine for ${joinNames(fav.map((x) => x.person.name))}`);
+  } else if (fav.length) {
+    reasons.push(`Favorite cuisines for ${joinNames(fav.map((x) => `${x.person.name} (${x.r.favorites})`))}`);
+  }
   if (results.some((x) => x.r.vegFriendly)) {
     reasons.push(hasType(place, 'vegan_restaurant') ? 'Has vegan options, according to Google' : 'Has vegetarian options, according to Google');
   }
