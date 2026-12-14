@@ -3,7 +3,7 @@ import { cleanCode, createTable, joinTable, openTableFor, type TableRow } from '
 import { customTags, mealsToRate, TAGS, type MealToRate } from '../feedback';
 import { answerTagSuggestion, myTagSuggestions, type TagSuggestion } from '../admin';
 import { DeleteMeal } from './Meals';
-import { hideNudge, knownPlaceCount, KNOWN_PLACES_GOAL, nudgeHidden, preferencesLookBroad, type NudgeKind } from '../nudge';
+import { FAVORITES_WARN_AT, FAVORITES_WARNING, hideNudge, knownPlaceCount, KNOWN_PLACES_GOAL, nudgeHidden, preferencesLookBroad, type NudgeKind } from '../nudge';
 
 type Props = {
   userId: string;
@@ -73,15 +73,23 @@ function TagAsk({ s, label, onDone }: { s: TagSuggestion; label: string; onDone:
 }
 
 // One card at a time: clearer preferences first, then places you know.
-function PrefsNudge({ kind, onGo, onHide }: { kind: NudgeKind; onGo: () => void; onHide: () => void }) {
+function PrefsNudge({ kind, favoriteCount, skipCount, onGo, onHide }: {
+  kind: NudgeKind; favoriteCount: number; skipCount: number; onGo: () => void; onHide: () => void;
+}) {
   const prefs = kind === 'preferences';
+  const many = favoriteCount >= FAVORITES_WARN_AT;
+  const noSkips = skipCount === 0;
+  const prefsText = [
+    many ? `You have ${favoriteCount} favorites. ${FAVORITES_WARNING}` : '',
+    noSkips ? (many ? 'Adding a cuisine you\'d rather skip also helps your table steer away from it.' : 'Add a cuisine you\'d rather skip, so your table can steer away from it.') : '',
+  ].filter(Boolean).join(' ');
   return (
     <section className="card stack-14" aria-labelledby="nudge-h">
       <div className="stack-4">
         <h2 id="nudge-h" className="card-title">{prefs ? 'Help your table pick better' : 'Add places you know'}</h2>
         <p className="muted">
           {prefs
-            ? "Choose a few top favorites and one cuisine to skip. Your table's choices come out clearer."
+            ? prefsText
             : 'Mark a few places you’ve tried and how they were. Your table then leans toward the ones you loved.'}
         </p>
       </div>
@@ -195,6 +203,8 @@ export default function Home({ userId, name, favoriteCount, skipCount, joinError
       {nudge && (
         <PrefsNudge
           kind={nudge}
+          favoriteCount={favoriteCount}
+          skipCount={skipCount}
           onGo={nudge === 'preferences' ? onEditPreferences : onPlaces}
           onHide={() => { hideNudge(nudge, userId); setHidden((h) => ({ ...h, [nudge]: true })); }}
         />

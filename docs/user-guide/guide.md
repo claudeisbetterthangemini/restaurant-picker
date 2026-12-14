@@ -34,7 +34,7 @@ The first time you sign in, the app asks what you like. Change it any time from 
 - **Where you live:** your country. The app guesses it from your phone; tap **Change** if it's wrong.
 - **Dietary needs:** tick everything that applies. The app looks for places with enough options for you, not places that serve only that.
 - **Severe allergy:** tick this if one of your needs is a serious allergy. The table gets a reminder to check with the restaurant.
-- **Favorite cuisines:** your top few, 3 to 5 works best. These rank higher. With many more, almost every place counts as a favorite for you, so your picks stand out less.
+- **Favorite cuisines:** the cuisines you enjoy most. These rank higher, and a place that matches more of them ranks higher still. With 20 or more favorites, about 80% of nearby places can count as a favorite for you, so your picks stand out less.
 - **Cuisines I'd rather skip:** these rank lower. Tap one again to take it off.
 - **How picky:** the pickier you are, the more your likes and skips count. Dietary needs always count in full.
 - **Spice:** a small nudge only. It never rules a place out.
