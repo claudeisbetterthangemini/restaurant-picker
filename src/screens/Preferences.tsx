@@ -7,6 +7,7 @@ import CountryPicker from './CountryPicker';
 import { countryOf, moneySign } from '../region';
 import { onPushChange, pushState, sendTestNotification, turnOnPush, type PushState } from '../push';
 import { NotifyHelp, setNeverNotify } from '../NotifyPrompt';
+import { FAVORITES_GUIDE, FAVORITES_SOFT_MAX } from '../nudge';
 
 // Settings > Notifications: this phone's state, a way to turn them on any
 // time (also after "Never ask me again"), and whether to keep being asked.
@@ -232,7 +233,7 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
 
         <fieldset className="section">
           <legend className="section-title">Favorite cuisines</legend>
-          <p className="hint">Choose as many as you like.</p>
+          <p className="hint">Choose your top few. {FAVORITES_GUIDE} works best, but you can pick more.</p>
           <div className="chips">
             {CUISINES.map((c) => (
               <Chip
@@ -246,6 +247,10 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
               />
             ))}
           </div>
+          <p className="note-box" aria-live="polite" hidden={favorites.length <= FAVORITES_SOFT_MAX}>
+            {favorites.length > FAVORITES_SOFT_MAX &&
+              `You've picked ${favorites.length}. With this many, almost every place counts as a favorite for you, so your picks stand out less.`}
+          </p>
         </fieldset>
 
         <fieldset className="section">
@@ -279,6 +284,9 @@ export default function Preferences({ userId, profile, firstTime, onSaved, onCan
               ))}
             </div>
           )}
+          <p className="note-box" aria-live="polite" hidden={skips.length > 0}>
+            {skips.length === 0 && "Add at least one cuisine you'd rather not eat, so your table can steer away from it."}
+          </p>
         </fieldset>
 
         <Segmented

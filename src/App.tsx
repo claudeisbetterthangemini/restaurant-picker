@@ -323,6 +323,8 @@ export default function App() {
         <Home
           userId={session.user.id}
           name={profile?.display_name ?? ''}
+          favoriteCount={profile?.favorite_cuisines?.length ?? 0}
+          skipCount={profile?.skip_cuisines?.length ?? 0}
           joinError={joinError}
           onOpenTable={(id) => { saveTable(id); setTableId(id); setJoinError(null); setView('table'); window.scrollTo(0, 0); }}
           onRate={openRate}

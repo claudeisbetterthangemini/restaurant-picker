@@ -3,10 +3,13 @@ import { cleanCode, createTable, joinTable, openTableFor, type TableRow } from '
 import { customTags, mealsToRate, TAGS, type MealToRate } from '../feedback';
 import { answerTagSuggestion, myTagSuggestions, type TagSuggestion } from '../admin';
 import { DeleteMeal } from './Meals';
+import { hideNudge, knownPlaceCount, KNOWN_PLACES_GOAL, nudgeHidden, preferencesLookBroad, type NudgeKind } from '../nudge';
 
 type Props = {
   userId: string;
   name: string;
+  favoriteCount: number;
+  skipCount: number;
   joinError?: string | null;
   onOpenTable: (tableId: string) => void;
   onRate: (tableId: string) => void;
@@ -69,7 +72,28 @@ function TagAsk({ s, label, onDone }: { s: TagSuggestion; label: string; onDone:
   );
 }
 
-export default function Home({ userId, name, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onMeals, onSignOut, isAdmin, onAdmin }: Props) {
+// One card at a time: clearer preferences first, then places you know.
+function PrefsNudge({ kind, onGo, onHide }: { kind: NudgeKind; onGo: () => void; onHide: () => void }) {
+  const prefs = kind === 'preferences';
+  return (
+    <section className="card stack-14" aria-labelledby="nudge-h">
+      <div className="stack-4">
+        <h2 id="nudge-h" className="card-title">{prefs ? 'Help your table pick better' : 'Add places you know'}</h2>
+        <p className="muted">
+          {prefs
+            ? "Choose a few top favorites and one cuisine to skip. Your table's choices come out clearer."
+            : 'Mark a few places you’ve tried and how they were. Your table then leans toward the ones you loved.'}
+        </p>
+      </div>
+      <div className="row-8">
+        <button className="btn btn-outline grow" onClick={onHide}>Not now</button>
+        <button className="btn btn-primary grow" onClick={onGo}>{prefs ? 'Edit my preferences' : 'Add places'}</button>
+      </div>
+    </section>
+  );
+}
+
+export default function Home({ userId, name, favoriteCount, skipCount, joinError, onOpenTable, onRate, onEditPreferences, onPlaces, onMeals, onSignOut, isAdmin, onAdmin }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'start' | 'join' | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -77,6 +101,15 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
   const [open, setOpen] = useState<TableRow | null>(null);
   const [toRate, setToRate] = useState<MealToRate[]>([]);
   const [asks, setAsks] = useState<{ s: TagSuggestion; label: string }[]>([]);
+  const [knownCount, setKnownCount] = useState<number | null>(null);
+  const [hidden, setHidden] = useState(() => ({
+    preferences: nudgeHidden('preferences', userId),
+    places: nudgeHidden('places', userId),
+  }));
+  const broad = preferencesLookBroad(favoriteCount, skipCount);
+  const nudge: NudgeKind | null = broad
+    ? (hidden.preferences ? null : 'preferences')
+    : (knownCount != null && knownCount < KNOWN_PLACES_GOAL && !hidden.places ? 'places' : null);
 
   useEffect(() => { if (joinError) setError(joinError); }, [joinError]);
 
@@ -84,6 +117,7 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
     let live = true;
     openTableFor(userId).then((t) => { if (live) setOpen(t); }).catch(() => {});
     mealsToRate().then((m) => { if (live) setToRate(m); }).catch(() => {});
+    knownPlaceCount(userId).then((n) => { if (live) setKnownCount(n); }).catch(() => {});
     Promise.all([myTagSuggestions(), tagLabels()]).then(([list, labels]) => {
       if (!live) return;
       setAsks(list.filter((x) => labels.has(x.tag_id)).slice(0, 2).map((x) => ({ s: x, label: labels.get(x.tag_id)! })));
@@ -156,6 +190,14 @@ export default function Home({ userId, name, joinError, onOpenTable, onRate, onE
           </div>
           <button className="btn btn-dark" onClick={() => onOpenTable(open.id)}>Back to this table</button>
         </section>
+      )}
+
+      {nudge && (
+        <PrefsNudge
+          kind={nudge}
+          onGo={nudge === 'preferences' ? onEditPreferences : onPlaces}
+          onHide={() => { hideNudge(nudge, userId); setHidden((h) => ({ ...h, [nudge]: true })); }}
+        />
       )}
 
       <section className="card card-green stack-14" aria-labelledby="start-h">
