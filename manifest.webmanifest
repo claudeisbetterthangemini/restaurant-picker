@@ -1,0 +1,14 @@
+{
+  "name": "Chess opening trainer",
+  "short_name": "Openings",
+  "description": "Learn chess openings, test yourself, and play a computer that stays in the book.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
