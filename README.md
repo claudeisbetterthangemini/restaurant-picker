@@ -9,7 +9,7 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 - `engine.js`: chess rules and a small fallback engine
 - `book.json`: about 39,000 book positions, one per line: games counted, ECO code, name, moves
 - `lessons.json`: openings, lines, move explanations, plans and history, written by Claude
-- `sw.js`: keeps the app on the device for offline use. Raise `openings-1` in it with every release, or phones keep the old files.
+- `sw.js`: keeps the app on the device for offline use. Raise the version number at the top of it with every release, or phones keep the old files.
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 - `font.woff2`: Schibsted Grotesk, SIL Open Font License, see `font-license.txt`
 
