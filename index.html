@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endless chess puzzles</title>
+<meta name="claude:search" content="A chess puzzle trainer for phones. It invents new tactics puzzles on the device as you play, and picks each one to match a level that rises and falls with your results. Tap or drag pieces on a rose and burgundy board, ask for a hint, replay the solution, and see your level chart and tactics record. Similar to a tactics trainer or puzzle rush, without a fixed puzzle set.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chess puzzles">
+<meta name="description" content="Free chess puzzles that never run out. Your phone invents each one and matches it to your level.">
+<meta name="theme-color" content="#f8dde1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#2a0816" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8dde1,#2a0816);--ink:light-dark(#3b0b1f,#fde9ed);--dim:light-dark(#7c3a50,#d8a3b2);--soft:light-dark(#efc2cb,#4a1429);--deep:light-dark(#5b1330,#3c0c20);--on:#fde9ed;--ondim:#e2a9b9;--sun:#ffd034;--sunink:#3b0b1f;--pick:light-dark(#5b1330,#fde9ed);--pickink:light-dark(#fde9ed,#3b0b1f);--ok:light-dark(#0b6e65,#62d6c5);--lt:light-dark(#fdf3f1,#ecd0d3);--dk:light-dark(#c76580,#9a4460)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Gabarito,ui-rounded,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}h2{font-size:28px;line-height:1.1;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;background:var(--soft);font-weight:500;flex:1 1 auto}
+.btn.go{background:var(--sun);color:var(--sunink);font-weight:700}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="base"><rect x="9.5" y="35.6" width="26" height="5.2" rx="1.8"/></g>
+    <symbol id="p1" viewBox="0 0 45 45"><path d="M17.3 22.5h10.4l-1.6 2.7c.6 5.2 4 8.200 5.6 10.4H13.300c1.600-2.200 5-5.200 5.600-10.400z"/><circle cx="22.500" cy="15.800" r="6.100"/><use href="#base"/></symbol>
+    <symbol id="p2" viewBox="0 0 45 45"><path d="M12.8 35.600c-.3-7.600 7.400-10.600 8.600-16-2.600 1.900-4.900 4.200-7.300 5.100-2.300.900-5.300-.900-4.900-3.500.4-2.700 4.500-6.500 5.700-9.900l-.6-5.600 4.700 2.900 2.400-4.200 3.100 3.900c7.700 2 11.600 9.700 10.700 27.300z"/><path class="n" d="M26.300 12.600c4 3.400 5.400 9.300 5 18.200"/><circle class="d" cx="18.300" cy="14.300" r="1.500"/><use href="#base"/></symbol>
+    <symbol id="p3" viewBox="0 0 45 45"><path d="M19 28.500h7c.3 3.400 2.900 5.200 4.500 7.100h-16c1.600-1.900 4.200-3.700 4.500-7.100z"/><path d="M22.500 8.600c6 4.700 8.800 9.700 7.200 14.600-.6 1.700-1.600 2.800-2.500 3.500h-9.400c-.9-.7-1.900-1.800-2.500-3.500-1.600-4.900 1.200-9.900 7.200-14.600z"/><rect x="15.500" y="25.800" width="14" height="3.200" rx="1.400"/><circle cx="22.500" cy="6.700" r="2.500"/><path class="n" d="M25.800 12.900l-4.600 7"/><use href="#base"/></symbol>
+    <symbol id="p4" viewBox="0 0 45 45"><path d="M14.300 19h16.400l1.300 13.500 1.500 3.100h-22l1.500-3.100z"/><path d="M10.800 8.200h5.300v3.600h3.800V8.200h5.200v3.600h3.800V8.200h5.300v8.500l-3.200 3.600H14l-3.200-3.600z"/><path class="n" d="M14.200 20.300h16.600"/><use href="#base"/></symbol>
+    <symbol id="p5" viewBox="0 0 45 45"><path d="M7.700 13.600l6 15.200-1.500 6.800h20.600l-1.500-6.800 6-15.200-7.500 7.700-1.700-11.500-5.600 10.700-5.600-10.700-1.700 11.500z"/><path class="n" d="M14 28.800h17"/><circle cx="7.600" cy="11.800" r="2.400"/><circle cx="16.700" cy="7.800" r="2.400"/><circle cx="28.300" cy="7.800" r="2.400"/><circle cx="37.400" cy="11.800" r="2.400"/><use href="#base"/></symbol>
+    <symbol id="p6" viewBox="0 0 45 45"><path d="M21 3.300h3v3h3v3h-3v4h-3v-4h-3v-3h3z"/><path d="M22.500 12.300c2.700 0 4.100 1.900 4 4.400 4.300-3.500 11.200-1.700 10.700 4.300-.3 3.800-4.400 5.900-5.800 8.600l1.400 6H12.200l1.400-6c-1.400-2.700-5.500-4.800-5.800-8.600-.5-6 6.400-7.800 10.700-4.300-.1-2.500 1.300-4.400 4-4.400z"/><path class="n" d="M13.800 29.600h17.400M22.500 17.500v8"/><use href="#base"/></symbol>
+  </defs>
+</svg>
+
+<style>
+#play{padding:12px 0 22px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:19px;font-weight:700;line-height:1.1;padding-bottom:4px}
+#lvl{flex:none;text-align:right;line-height:1;font-size:14px;color:var(--dim);white-space:nowrap}
+#lvl b{font-size:34px;font-weight:700;color:var(--ink);display:inline-block;margin-left:6px;font-variant-numeric:tabular-nums}
+#say{padding:8px 0 10px}
+#say strong{display:block;font-size:26px;line-height:1.12;font-weight:700}
+#say span{color:var(--dim);display:block;min-height:1.45em}
+#say.ok strong{color:var(--ok)}
+#board{position:relative;margin:0 -16px;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);user-select:none;-webkit-user-select:none;overflow:hidden;-webkit-touch-callout:none}
+#board button{position:relative;background:var(--lt);border-radius:0;touch-action:pan-y}
+#board button.k{background:var(--dk)}
+#board button.mine{touch-action:none}
+#board button.hl{background:light-dark(#ffe487,#f1d06a)}#board button.k.hl{background:light-dark(#edb53a,#c98f28)}
+#board button.sel{background:var(--sun)!important}
+#board button.hint::before{content:'';position:absolute;inset:4%;border:4px solid var(--ok);border-radius:50%;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(.86)}}
+#board button.dot::after{content:'';position:absolute;inset:36%;border-radius:50%;background:#3b0b1f;opacity:.42}
+#board button.take::after{content:'';position:absolute;inset:5%;border-radius:50%;border:5px solid #3b0b1f;opacity:.38}
+#board button:focus-visible{outline-offset:-4px;z-index:1}
+#board i{position:absolute;font-style:normal;font-size:13px;line-height:1;font-weight:500;color:#8d2f4b;pointer-events:none}
+#board .k i{color:#fff3f3}
+#board i.r{left:3px;top:3px}#board i.f{right:3px;bottom:2px}
+.pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;pointer-events:none;transition:transform .2s ease-out;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;will-change:transform}
+.pc.W{fill:#fffdfb;stroke:#4a1028}.pc.B{fill:#360a1d;stroke:#1f040f}
+.pc .n,.pc .d{fill:none}.pc.W .d{fill:#4a1028}.pc.B .n{stroke:#f0a9bb}.pc.B .d{fill:#f0a9bb;stroke:none}
+.pc.up{transition:none;z-index:3}
+.pc.lift{transition:none;z-index:4;scale:1.35}
+#board.no{animation:no .32s}
+@keyframes no{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+#board.idle .pc{opacity:.5}
+#promo{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#3b0b1f99}
+#promo div{display:flex;background:var(--lt);border-radius:14px;padding:6px}
+#promo button{width:72px;height:72px;background:none;border-radius:10px}
+#promo .pc{position:static;width:100%;height:100%}
+.row{display:flex;gap:10px;padding-top:12px}
+.row .step{flex:0 0 54px;padding:0;font-size:26px;line-height:1}
+#why{padding-top:12px;min-height:0}
+#tip{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--deep);color:var(--on);font-size:16px}
+#why b{font-weight:700}
+#aim{padding-top:16px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--pick);color:var(--pickink)}
+#aim p{color:var(--dim);font-size:15px;padding-top:6px}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px}
+#pick .btn{padding:10px 12px;text-align:left;line-height:1.2}
+#pick small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+@media(min-width:760px){#play .wrap{display:grid;grid-template-columns:minmax(0,min(560px,calc(100vh - 60px))) minmax(260px,1fr);column-gap:36px;align-content:start}#board{grid-column:1;grid-row:1/7;margin:0;border-radius:6px;align-self:start}header,#say,#ctl,#why,#aim,#pick,#tip{grid-column:2}#play{padding:28px 0 40px}}
+</style>
+<main id="play"><div class="wrap">
+  <header><h1>Endless chess puzzles</h1><p id="lvl" hidden>your level<b id="num"></b></p></header>
+  <div id="say" role="status" aria-live="polite"><strong id="big">Where should we start?</strong><span id="sub">Pick the closest. It adjusts as you play.</span></div>
+  <div id="board" class="idle" aria-label="Chess board"></div>
+  <p id="tip" hidden><b>On iPhone, add this to your Home Screen before you start.</b> Tap Share, then Add to Home Screen, and open it from there. Progress made here in Safari doesn’t move over, and Safari can delete it if you stay away for a week.</p>
+  <div id="pick">
+    <button class="btn" data-l="750">New to chess<small>I know how the pieces move</small></button>
+    <button class="btn" data-l="1150">Casual<small>I play now and then</small></button>
+    <button class="btn" data-l="1550">Regular<small>I play or practice most weeks</small></button>
+    <button class="btn" data-l="1950">Strong<small>I play in clubs or tournaments</small></button>
+  </div>
+  <div id="ctl" hidden>
+    <div class="row" id="solving"><button class="btn" id="hint">Hint</button><button class="btn" id="show">Show solution</button></div>
+    <div class="row" id="solved" hidden><button class="btn step" id="back" aria-label="Step back">‹</button><button class="btn step" id="fwd" aria-label="Step forward">›</button><button class="btn go" id="next">Next puzzle</button></div>
+  </div>
+  <p id="why" hidden></p>
+  <div id="aim" hidden>
+    <div class="seg" role="group" aria-label="Challenge"><button data-a="easy">Easier</button><button data-a="even">Balanced</button><button data-a="hard">Harder</button></div>
+    <p id="aimsay"></p>
+  </div>
+</div></main>
+
+<style>
+#prog{background:var(--deep);color:var(--on);padding:34px 0 38px}
+#prog .wrap{display:grid;gap:28px}
+#nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:14px}
+#nums div{color:var(--ondim);font-size:15px;line-height:1.2}
+#nums b{display:block;font-size:34px;line-height:1.1;color:var(--on);font-weight:700;font-variant-numeric:tabular-nums}
+#chart{display:block;width:100%;height:170px;overflow:visible}
+#chart text{fill:var(--ondim);font-size:13px;font-family:inherit}
+h3{font-size:19px;margin:0 0 10px;font-weight:700}
+#tac{display:grid;gap:9px}
+#tac div{display:grid;grid-template-columns:132px 1fr 72px;gap:10px;align-items:center;font-size:16px;line-height:1.15}
+#tac u{display:block;height:12px;border-radius:6px;background:#ffffff24;text-decoration:none;overflow:hidden}
+#tac u i{display:block;height:100%;background:var(--sun);border-radius:6px}
+#tac span{text-align:right;color:var(--ondim);font-variant-numeric:tabular-nums}
+#hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+#hist button{min-height:48px;border-radius:10px;background:#ffffff1c;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.1}
+#hist button small{display:block;font-size:13px;color:var(--ondim)}
+#hist button.miss{background:var(--on);color:#5b1330}#hist button.miss small{color:#8d2f4b}
+#prog .btn{background:#ffffff22;flex:none}
+@media(min-width:760px){#prog .wrap{grid-template-columns:1fr 1fr;gap:36px 48px}}
+</style>
+<section id="prog"><div class="wrap">
+  <div><h2>Your progress</h2><div id="nums"></div></div>
+  <div><h3 id="chartsay">Your level, puzzle by puzzle</h3><svg id="chart" role="img" aria-label="Line chart of your level after each puzzle"></svg></div>
+  <div id="tacbox"><h3>Solved first try, by tactic</h3><div id="tac"></div></div>
+  <div id="histbox"><h3>Past puzzles</h3><div id="hist"></div><div class="row"><button class="btn" id="more" hidden>Show older</button><button class="btn" id="again" hidden></button></div></div>
+</div></section>
+
+<style>
+#how{padding:34px 0 48px}
+#how .wrap{display:grid;gap:18px}
+#how p{max-width:66ch}
+#how dl{margin:0;display:grid;gap:14px}
+#how dt{font-weight:700;font-size:19px}#how dd{margin:2px 0 0;max-width:66ch}
+#reset{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#reset .btn{flex:none}
+#save,#cred{color:var(--dim);font-size:15px}#how a{color:inherit}
+@media(min-width:760px){#how dl{grid-template-columns:1fr 1fr;gap:22px 48px}}
+</style>
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <dl>
+    <div><dt>Where puzzles come from</dt><dd>Your phone plays quick games against itself. When one side slips and the other gets a single best winning move, that position becomes a puzzle. There is no stored set, and a puzzle you have finished is never dealt again as new.</dd></div>
+    <div><dt>Who checks them</dt><dd id="sf">Loading Stockfish, the second checker…</dd></div>
+    <div><dt>How your level moves</dt><dd>Solve one first try and it goes up, miss and it goes down. A hint counts as half. Early puzzles move it a lot, later ones a little. If you find another move that clearly wins, it isn’t counted against you.</dd></div>
+    <div><dt>How good the difficulty guess is</dt><dd id="acc"></dd></div>
+    <div><dt>Where it runs thin</dt><dd>Most puzzles land between 700 and 2000. Outside that range they are rarer, so you may wait longer or get one a bit off your level. The scale follows Lichess puzzle ratings, which usually sit above over-the-board ratings.</dd></div>
+  </dl>
+  <div id="reset"><button class="btn" id="relevel">Change my level</button><button class="btn" id="wipe">Erase my progress</button><button class="btn go" id="wipe2" hidden>Yes, erase everything</button><button class="btn" id="wipe3" hidden>Keep it</button></div>
+  <p id="save"></p>
+  <p id="cred">Checker: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> by Chess.com and the Stockfish authors, under the <a href="stockfish-license.txt">GPL v3</a>. Difficulty data and openings: <a href="https://database.lichess.org">Lichess open database</a>, public domain.</p>
+</div></section>
+
+<script src="engine.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), C = window.Chess;
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('ecp.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('ecp.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- what is remembered ----------
+   log: every event ever, never trimmed. {t, d, lv} sets a level; {t, d, f, l, s, a, p, k, h, m} is a finished puzzle:
+   position, opponent's last move, solution, what follows, difficulty, result (1, .5 or 0), tactic names, seconds. */
+const dev = store.get('dev') || Math.random().toString(36).slice(2, 8); store.set('dev', dev);
+let log = store.get('log') || [], prefs = store.get('prefs') || { aim: 'even', reset: 0 }, pool = store.get('pool') || [], levels = [], me = { r: 1150, rd: 300 };
+const keyOf = f => f.split(' ').slice(0, 3).join(' ');
+const seen = new Set(), games = () => log.filter(e => e.f);
+
+/* ---------- the level: Glicko ratings, with each puzzle's rating treated as uncertain ---------- */
+const Q = Math.LN10 / 400, PUZZLE_RD = 300;
+function rateMe(r, rd, p, k) {
+  const g = 1 / Math.sqrt(1 + 3 * Q * Q * PUZZLE_RD * PUZZLE_RD / Math.PI ** 2), E = 1 / (1 + 10 ** (-g * (r - p) / 400)), i = Q * Q * g * g * E * (1 - E), v = 1 / (1 / (rd * rd) + i);
+  return { r: Math.max(100, r + Q * v * g * (k - E)), rd: Math.max(70, Math.sqrt(v)) };
+}
+function replay() {
+  me = { r: 1150, rd: 300 }; levels = []; seen.clear(); let last = 0;
+  for (const e of log) {
+    if (last) me.rd = Math.min(300, Math.sqrt(me.rd ** 2 + 200 * Math.max(0, e.t - last) / 864e5)); last = e.t;
+    if (e.lv) me = { r: e.lv, rd: 300 }; else { me = rateMe(me.r, me.rd, e.p, e.k); levels.push(Math.round(me.r)); seen.add(keyOf(e.f)); }
+  }
+}
+function add(e) { e.t = Date.now(); while (log.some(x => x.t === e.t)) e.t++; e.d = dev; log.push(e); const before = Math.round(me.r); replay(); keep(); drawLevel(); drawProgress(); feed(); return Math.round(me.r) - before; }
+const AIM = { easy: [.8, 'Aims for you to solve about 8 in 10.'], even: [.65, 'Aims for you to solve about 2 in 3.'], hard: [.5, 'Aims for you to solve about half.'] };
+const target = () => { const p = AIM[prefs.aim][0]; return Math.max(650, Math.min(2300, me.r - 400 * Math.log10(p / (1 - p)))); };
+
+/* ---------- saving: this device at once, and the account when the page offers it ---------- */
+let cloud = null, sent = {}, busy = false, dirty = false, localOK = true;
+function keep() { localOK = store.set('log', log) && store.set('prefs', prefs); push(); saySave(); }
+async function push() {
+  if (!cloud) return; if (busy) { dirty = true; return; } busy = true;
+  try {
+    do {
+      dirty = false; const mine = log.filter(e => e.d === dev);
+      for (let k = 0; k * 100 < mine.length; k++) { const part = mine.slice(k * 100, k * 100 + 100), id = 'log-' + dev + '-' + k, tag = part.length + ':' + part[part.length - 1].t; if (sent[id] !== tag) { await cloud.doc(id).set({ e: part }); sent[id] = tag; } }
+      const pt = JSON.stringify(prefs); if (sent.prefs !== pt) { await cloud.doc('prefs').set(JSON.parse(pt)); sent.prefs = pt; }
+    } while (dirty);
+    cloud.ok = true;
+  } catch (e) { cloud.ok = false; }
+  busy = false; saySave();
+}
+async function link() {
+  if (!window.claude || !window.claude.use) return;
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); const id = user && await user.id(); if (!db || !id) return;
+  const col = db.collection('data/users/' + id); let docs; try { docs = (await col.get()).docs; } catch (e) { return; }
+  const have = new Set(log.map(e => e.t)); let n = 0;
+  for (const d of docs) { const v = d.data(); if (d.id === 'prefs') { if ((v.reset || 0) > (prefs.reset || 0)) prefs.reset = v.reset; if (!log.length && AIM[v.aim]) prefs.aim = v.aim; } else for (const e of v.e || []) if (!have.has(e.t)) { have.add(e.t); log.push({ ...e }); n++; } }
+  log = log.filter(e => e.t > (prefs.reset || 0)).sort((a, b) => a.t - b.t);
+  cloud = { doc: x => col.doc(x), col, ok: true }; replay(); keep(); drawAll();
+  if (n && !$('pick').hidden && log.length) begin();
+  if (!log.length && $('pick').hidden) chooser();
+}
+function saySave() { $('save').textContent = cloud && cloud.ok ? 'Your progress is saved to your Claude account, private to you, and follows you between devices.' : localOK ? 'Your progress is saved in this browser on this device only.' : 'This browser is blocking storage, so progress will be lost when you close the page.'; }
+
+/* ---------- puzzle makers in the background ---------- */
+const makers = []; let judge = null, making = false, wanted = 0, judged = {};
+async function spawn(on) {
+  const listen = (w, bad) => { w.onmessage = e => { const d = e.data; if (d.puzzle) got(d.puzzle); if (d.verdict && judged[d.verdict.id]) judged[d.verdict.id](d.verdict.good); }; w.onerror = e => { e.preventDefault && e.preventDefault(); bad(); }; return w; };
+  const viaText = async () => { try { const t = await Promise.all(['engine.js', 'openings.js', 'model.js', 'maker.js', 'worker.js'].map(f => fetch(f).then(r => r.text()))); const w = listen(new Worker(URL.createObjectURL(new Blob([t.join('\n;\n')], { type: 'text/javascript' }))), () => trouble()); on(w); } catch (e) { trouble(); } };
+  try { let fell = false; const w = listen(new Worker('worker.js'), () => { if (!fell) { fell = true; w.terminate(); viaText(); } }); on(w); } catch (e) { viaText(); }
+}
+function trouble() { if (!cur && !pool.length) say('Puzzles can\u2019t start here', 'This browser stopped the background puzzle maker. Try opening the page in Safari.'); }
+
+/* ---------- the referee: Stockfish checks every new puzzle and rules on surprise moves ---------- */
+const SF = { state: 'loading', jobs: [], cur: null };
+const chance = v => 2 / (1 + Math.exp(-0.00368208 * v)) - 1;
+function sfStart() {
+  let w; const url = new URL('stockfish.js', document.baseURI).href, wasm = encodeURIComponent(new URL('stockfish.wasm', document.baseURI).href);
+  const hook = x => { w = x; w.onmessage = e => sfLine(String(e.data)); w.postMessage('uci'); w.postMessage('setoption name Hash value 16'); w.postMessage('isready'); SF.w = w; };
+  const viaText = () => fetch('stockfish.js').then(r => r.text()).then(t => { hook(new Worker(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })) + '#' + wasm)); w.onerror = sfOff; }).catch(sfOff);
+  try { hook(new Worker(url + '#' + wasm)); w.onerror = () => { if (SF.state === 'loading') { w.terminate(); viaText(); } else sfOff(); }; } catch (e) { viaText(); }
+  setTimeout(() => SF.state === 'loading' && sfOff(), 25000);
+}
+function sfOff() { if (SF.state === 'off') return; SF.state = 'off'; for (const j of [SF.cur, ...SF.jobs]) j && j.done(null); SF.cur = null; SF.jobs = []; saySF(); }
+function sfLine(l) {
+  if (l === 'readyok') { SF.state = 'on'; saySF(); sfNext(); return; } const j = SF.cur; if (!j) return;
+  const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+).* pv (\S+)/); if (m && !/(upper|lower)bound/.test(l)) j.pv[m[1] - 1] = { m: m[4], s: m[2] === 'mate' ? (m[3] > 0 ? 20000 - m[3] : -20000 - m[3]) : +m[3] };
+  if (l.startsWith('bestmove')) { SF.cur = null; j.done(j.pv.filter(Boolean).sort((a, b) => b.s - a.s)); sfNext(); }
+}
+function sfNext() { if (SF.cur || SF.state !== 'on' || !SF.jobs.length) return; const j = SF.cur = SF.jobs.shift(); SF.w.postMessage('setoption name MultiPV value ' + j.n); SF.w.postMessage('position fen ' + j.fen + (j.moves.length ? ' moves ' + j.moves.join(' ') : '')); SF.w.postMessage('go nodes ' + j.nodes); }
+const sfAsk = (fen, moves, n, nodes, first) => new Promise(done => { if (SF.state === 'off') return done(null); const j = { fen, moves, n, nodes, pv: [], done }; first ? SF.jobs.unshift(j) : SF.jobs.push(j); sfNext(); });
+async function approve(p) { /* every move of the solution must be best, must win, and must be the only winner (checkmates may have rivals) */
+  const L = p.line.split(' '), mates = /^Mate/.test(p.themes[0]);
+  for (let i = 0; i < L.length; i += 2) {
+    const r = await sfAsk(p.fen, L.slice(0, i), 3, 120000); if (!r) return true; const me = r.find(x => x.m === L[i]), rival = r.find(x => x.m !== L[i]);
+    if (!me || chance(r[0].s) - chance(me.s) > .1 || me.s < 150) return false;
+    if (!mates && rival && rival.s >= 200 && !(me.s > 1000 && rival.s < 300)) return false;
+  }
+  return true;
+}
+function saySF() { $('sf').textContent = SF.state === 'on' ? 'Before you see a puzzle, Stockfish 19, a leading free chess engine, checks it on your phone. Puzzles with a wrong or shared solution are thrown out. It also rules on any unexpected move you try.' : SF.state === 'off' ? 'Stockfish, the second checker, could not load here. Puzzles are checked only by the app\u2019s own simpler engine, so now and then another good move may be marked wrong.' : 'Loading Stockfish, the second checker\u2026'; }
+
+const near = (d) => { const t = target(); return pool.filter(p => Math.abs(p.rating - t) <= d).length; };
+function feed() {
+  const need = !document.hidden && near(130) < 5; const aim = Math.round(target());
+  for (const w of makers) w && w.postMessage({ on: need, aim }); making = need;
+}
+async function got(p) {
+  if (!await approve(p)) return;
+  const k = keyOf(p.fen); if (seen.has(k) || pool.some(q => keyOf(q.fen) === k)) return;
+  pool.push(p); if (pool.length > 80) { const t = target(); pool.sort((a, b) => Math.abs(a.rating - t) - Math.abs(b.rating - t)); pool.length = 80; }
+  store.set('pool', pool); feed(); if (wanted) serve();
+}
+function serve() {
+  if (!wanted) return; const t = target(); pool = pool.filter(p => !seen.has(keyOf(p.fen)));
+  const prev = cur && cur.p.themes[0]; let b = null, bd = 1e9;
+  for (const p of pool) { const d = Math.abs(p.rating - t) + Math.random() * 50 + (prev && p.themes[0] === prev ? 60 : 0); if (d < bd) { bd = d; b = p; } }
+  const been = performance.now() - wanted, off = b ? Math.abs(b.rating - t) : 1e9;
+  if (b && (off <= 130 || (been > 5000 && off <= 300) || been > 14000)) { wanted = 0; pool.splice(pool.indexOf(b), 1); store.set('pool', pool); feed(); start(b, true); return; }
+  if (been > 400) { phase = 'idle'; say('Making a puzzle for you', b ? 'Looking for one closer to your level\u2026' : 'Playing games until a tactic appears\u2026'); }
+}
+function ask() { wanted = performance.now(); serve(); if (wanted) { feed(); } }
+setInterval(() => { if (wanted) serve(); }, 500);
+document.addEventListener('visibilitychange', feed);
+
+/* ---------- the board ---------- */
+const B = $('board'), sqs = {}, at = {}; let flip = false, sel = null, dots = [], phase = 'idle', cur = null;
+for (let i = 0; i < 64; i++) { const b = document.createElement('button'); b.type = 'button'; if ((i + (i >> 3)) % 2) b.className = 'k'; b.dataset.i = i; B.append(b); }
+const cells = [...B.querySelectorAll('button')];
+const idxOf = s => flip ? (s >> 4) * 8 + 7 - (s & 7) : (7 - (s >> 4)) * 8 + (s & 7), sqAt = i => flip ? (i >> 3) * 16 + 7 - (i & 7) : (7 - (i >> 3)) * 16 + (i & 7);
+const WORD = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+const svgPiece = p => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'pc ' + (p >> 3 ? 'B' : 'W')); s.innerHTML = '<use href="#p' + (p & 7) + '"/>'; return s; };
+function place(el, s) { const i = idxOf(s); el.style.transform = `translate(${(i & 7) * 100}%,${(i >> 3) * 100}%)`; }
+function orient(f) { flip = f; cells.forEach((b, i) => { const s = sqAt(i), last = i >= 56, first = !(i & 7); b.innerHTML = (first ? '<i class="r">' + ((s >> 4) + 1) + '</i>' : '') + (last ? '<i class="f">' + 'abcdefgh'[s & 7] + '</i>' : ''); sqs[s] = b; }); }
+function setup() { for (const k in at) { at[k].remove(); delete at[k]; } for (let s = 0; s < 120; s++) if (!(s & 0x88) && C.bd[s]) { const el = svgPiece(C.bd[s]); place(el, s); B.append(el); at[s] = el; } label(); }
+function label() { for (let s = 0; s < 120; s++) { if (s & 0x88) continue; const p = C.bd[s], b = sqs[s]; b.setAttribute('aria-label', C.sqName(s) + (p ? ', ' + (p >> 3 ? 'black ' : 'white ') + WORD[p & 7] : '')); b.classList.toggle('mine', phase === 'solve' && !!p && p >> 3 === C.side); } }
+function glide(m) { /* moves the pieces on screen for a move the engine has just played */
+  const a = m & 127, b = m >> 7 & 127, fl = m >> 21, el = at[a]; const gone = fl === 1 ? (b > a ? b - 16 : b + 16) : b;
+  if (at[gone] && gone !== a) { at[gone].remove(); delete at[gone]; } delete at[a]; at[b] = el; el.classList.add('up'); void el.getBoundingClientRect(); el.classList.remove('up', 'lift'); el.style.zIndex = 2; setTimeout(() => el.style.zIndex = '', 220); place(el, b);
+  if (fl === 2) { const ra = b > a ? b + 1 : b - 2, rb = b > a ? b - 1 : b + 1; const r = at[ra]; delete at[ra]; at[rb] = r; place(r, rb); }
+  if (m >> 18 & 7) el.innerHTML = '<use href="#p' + (m >> 18 & 7) + '"/>'; label();
+}
+function mark(cls, list) { cells.forEach(b => b.classList.remove(cls)); for (const s of list) sqs[s].classList.add(cls); }
+const markMove = u => mark('hl', u ? [C.sqFrom(u.slice(0, 2)), C.sqFrom(u.slice(2, 4))] : []);
+function pick(s) { sel = s; mark('sel', s === null ? [] : [s]); mark('dot', []); mark('take', []); dots = []; if (s === null) return; for (const m of C.legal()) if ((m & 127) === s) { const t = m >> 7 & 127; dots.push(t); sqs[t].classList.add(C.bd[t] || m >> 21 === 1 ? 'take' : 'dot'); } }
+
+let drag = null;
+B.addEventListener('pointerdown', e => {
+  const b = e.target.closest('#board>button'); if (!b || phase !== 'solve') return; const s = sqAt(+b.dataset.i), p = C.bd[s];
+  if (sel !== null && dots.includes(s)) { const a = sel; pick(null); tryMove(a, s); return; }
+  if (p && p >> 3 === C.side) { const was = sel === s; pick(s); drag = { s, x: e.clientX, y: e.clientY, on: false, was, id: e.pointerId }; try { B.setPointerCapture(e.pointerId); } catch (x) {} } else pick(null);
+});
+B.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) < 7) return;
+  drag.on = true; const el = at[drag.s], r = B.getBoundingClientRect(), c = r.width / 8; el.classList.add('lift'); el.style.transform = `translate(${e.clientX - r.left - c / 2}px,${e.clientY - r.top - c * (e.pointerType === 'touch' ? .95 : .5)}px)`;
+});
+function drop(e) {
+  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) { if (d.was) pick(null); return; }
+  const r = B.getBoundingClientRect(), f = Math.floor((e.clientX - r.left) / r.width * 8), k = Math.floor((e.clientY - r.top) / r.height * 8), el = at[d.s];
+  const t = f >= 0 && f < 8 && k >= 0 && k < 8 && e.type !== 'pointercancel' ? sqAt(k * 8 + f) : -1;
+  if (dots.includes(t)) { pick(null); tryMove(d.s, t); } else { el.classList.remove('lift'); place(el, d.s); if (t !== d.s) pick(null); }
+}
+B.addEventListener('pointerup', drop); B.addEventListener('pointercancel', drop);
+B.addEventListener('click', e => { if (e.detail) return; const b = e.target.closest('#board>button'); if (!b || phase !== 'solve') return; const s = sqAt(+b.dataset.i); if (sel !== null && dots.includes(s)) { const a = sel; pick(null); tryMove(a, s); } else if (C.bd[s] && C.bd[s] >> 3 === C.side) pick(sel === s ? null : s); else pick(null); });
+
+function tryMove(a, b) {
+  const ms = C.legal().filter(m => (m & 127) === a && (m >> 7 & 127) === b); if (!ms.length) return;
+  if (ms.length === 1) return play(ms[0]);
+  const box = document.createElement('div'); box.id = 'promo'; const row = document.createElement('div'); box.append(row);
+  for (const t of [5, 4, 3, 2]) { const m = ms.find(x => (x >> 18 & 7) === t), q = document.createElement('button'); q.setAttribute('aria-label', 'Promote to ' + WORD[t]); q.append(svgPiece(C.side << 3 | t)); q.onclick = e => { e.stopPropagation(); box.remove(); play(m); }; row.append(q); }
+  box.onclick = () => { box.remove(); at[a].classList.remove('lift'); place(at[a], a); }; B.append(box); row.firstChild.focus();
+}
+
+/* ---------- playing a puzzle ---------- */
+const say = (b, s, c) => { $('big').textContent = b; $('sub').textContent = s || ''; $('say').className = c || ''; };
+const NAME = () => C.side ? 'Black' : 'White';
+let run = 0;
+function controls(done) { $('solving').hidden = done; $('solved').hidden = !done; $('ctl').hidden = false; $('aim').hidden = false; $('pick').hidden = true; }
+async function start(p, rated) {
+  const my = ++run; cur = { p, rated, i: 0, failed: false, hinted: false, t0: 0, line: p.line.split(' '), all: (p.line + (p.after ? ' ' + p.after : '')).split(' '), at: 0 };
+  C.load(p.fen); phase = 'intro'; B.classList.remove('idle'); orient(C.side === 1); pick(null); mark('hint', []); markMove(''); setup(); controls(false); $('why').hidden = true; $('hint').disabled = false;
+  const you = NAME(), opp = C.side ? 'White' : 'Black'; say(`${you} to move`, 'Find the best move.');
+  if (p.last) { const a = C.sqFrom(p.last.slice(0, 2)), b = C.sqFrom(p.last.slice(2, 4)), el = at[b]; el.classList.add('up'); place(el, a); void el.getBoundingClientRect(); say(`${opp} moves\u2026`, 'Watch, then answer.'); await wait(550); if (my !== run) return; el.classList.remove('up'); place(el, b); markMove(p.last); await wait(230); if (my !== run) return; }
+  say(`${you} to move`, rated ? 'Find the best move.' : 'Replay: your level won\u2019t change.'); phase = 'solve'; cur.t0 = Date.now(); label();
+}
+const isMate = () => !C.legal().length && C.inCheck();
+async function play(m) {
+  const my = run, u = C.uci(m), want = cur.line[cur.i], fen = C.fen(); mark('hint', []);
+  C.make(m); const mate = isMate();
+  if (u === want || mate) {
+    glide(m); markMove(u); cur.i++; cur.at = cur.i; if (mate && u !== want) { cur.all = cur.all.slice(0, cur.i - 1).concat(u); cur.line = cur.all.slice(); }
+    if (cur.i >= cur.line.length || mate) return finish();
+    phase = 'reply'; label(); say('Right. Keep going', 'There\u2019s more to it.', 'ok'); await wait(620); if (my !== run) return;
+    const r = C.fromUci(cur.line[cur.i]); C.make(r); glide(r); markMove(cur.line[cur.i]); cur.i++; cur.at = cur.i; phase = 'solve'; label(); return;
+  }
+  phase = 'check'; glide(m); say('Checking that move', ''); const t = performance.now(), good = await ruling(fen, u); await wait(Math.max(0, 380 - (performance.now() - t))); if (my !== run) return;
+  C.load(fen); setup(); phase = 'solve'; label();
+  if (good) return say('That wins too', 'But there\u2019s a stronger move. No penalty.', 'ok');
+  B.classList.remove('no'); void B.offsetWidth; B.classList.add('no'); const d = settle(0);
+  say('Not that one', d ? `Level ${d}. Try again or see the solution.` : 'Try again or see the solution.');
+}
+let asks = 0;
+async function ruling(fen, move) {
+  const after = await Promise.race([sfAsk(fen, [move], 1, 150000, true), wait(5000).then(() => null)]);
+  if (after) return after.length ? -after[0].s >= 150 : false;
+  return own(fen, move);
+}
+function own(fen, move) { return new Promise(r => { if (!judge) return r(false); const id = ++asks, end = v => { delete judged[id]; r(v); }; judged[id] = end; judge.postMessage({ judge: { id, fen, move } }); setTimeout(() => judged[id] && end(false), 6000); }); }
+const signed = d => d > 0 ? '+' + d : d < 0 ? '\u2212' + -d : '0';
+function settle(k) { /* records the result once */
+  if (cur.failed || cur.done || !cur.rated) { if (!k) cur.failed = true; return ''; }
+  if (k) cur.done = true; else cur.failed = true; const p = cur.p;
+  return cur.delta = signed(add({ f: p.fen, l: p.last, s: p.line, a: p.after, p: p.rating, k, h: p.themes, m: Math.round((Date.now() - cur.t0) / 1000) }));
+}
+function finish() {
+  const again = cur.failed; phase = 'done'; label(); if (!again) settle(cur.hinted ? .5 : 1);
+  if (!cur.rated) say(again ? 'Got there' : 'Solved', 'Replay, so your level stays put.', 'ok'); else if (again) say('Got there', 'Counted as a miss: first try was wrong.', 'ok'); else say(cur.hinted ? 'Solved with a hint' : 'Solved', `Your level: ${cur.delta}`, 'ok');
+  explain();
+}
+function sanLine(moves) { C.load(cur.p.fen); let o = []; for (const u of moves) { const m = C.fromUci(u); if (!m) break; o.push(C.san(m)); C.make(m); } return o.join(' '); }
+function explain() {
+  const p = cur.p, full = sanLine(cur.all), mate = isMate(), us = p.fen.split(' ')[1] === 'b' ? 1 : 0, end = C.material(us); C.load(p.fen); const gain = end - C.material(us);
+  const names = p.themes.filter(t => t !== 'Endgame'), w = $('why'); w.hidden = false;
+  w.innerHTML = `<b>${esc(full)}</b><br>${names.length ? esc(names.join(', ')) + '. ' : ''}${mate ? '' : gain > 0 ? `Wins ${gain} point${gain > 1 ? 's' : ''} of material. ` : ''}Rated about ${esc(p.rating)}.`;
+  controls(true); cur.at = Math.min(cur.i, cur.all.length); jump(cur.at, true); $('next').textContent = queue.length ? 'Next missed puzzle' : 'Next puzzle';
+}
+function jump(n, still) { /* steps through the finished line */
+  n = Math.max(0, Math.min(cur.all.length, n)); const fwd = n === cur.at + 1; C.load(cur.p.fen); for (let i = 0; i < n; i++) { const m = C.fromUci(cur.all[i]); C.make(m); if (fwd && !still && i === n - 1) glide(m); }
+  if (!fwd || still) setup(); cur.at = n; markMove(n ? cur.all[n - 1] : cur.p.last); $('back').disabled = !n; $('fwd').disabled = n === cur.all.length; for (const b of ['back', 'fwd']) $(b).style.opacity = $(b).disabled ? .4 : 1;
+}
+$('back').onclick = () => jump(cur.at - 1); $('fwd').onclick = () => jump(cur.at + 1);
+$('hint').onclick = () => { if (phase !== 'solve') return; cur.hinted = true; const u = cur.line[cur.i]; mark('hint', [C.sqFrom(u.slice(0, 2))]); $('sub').textContent = cur.rated && !cur.failed ? 'Move the circled piece. Now worth half.' : 'Move the circled piece.'; };
+$('show').onclick = async () => {
+  if (phase !== 'solve') return; const my = run, d = settle(0); phase = 'reveal'; pick(null); mark('hint', []); label(); say('Here\u2019s the solution', d ? `Your level: ${d}` : '');
+  while (cur.i < cur.line.length) { await wait(cur.i ? 700 : 350); if (my !== run) return; const m = C.fromUci(cur.line[cur.i]); C.make(m); glide(m); markMove(cur.line[cur.i]); cur.i++; }
+  await wait(300); if (my !== run) return; phase = 'done'; explain();
+};
+const needsTip = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+let queue = [];
+$('next').onclick = () => { if (queue.length) start(asPuzzle(queue.shift()), false); else ask(); };
+const asPuzzle = e => ({ fen: e.f, last: e.l, line: e.s, after: e.a, rating: e.p, themes: e.h || [] });
+
+/* ---------- progress ---------- */
+let shown = 24;
+function drawLevel() { $('lvl').hidden = !log.length; $('num').textContent = Math.round(me.r); document.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === prefs.aim)); $('aimsay').textContent = AIM[prefs.aim][1]; }
+function drawProgress() {
+  const G = games(), n = G.length, first = G.filter(e => e.k === 1).length; let run = 0, best = 0; for (const e of G) { run = e.k === 1 ? run + 1 : 0; best = Math.max(best, run); }
+  const N = n ? [[n, n === 1 ? 'puzzle' : 'puzzles'], [Math.round(first / n * 100) + '%', 'solved first try'], [run, 'in a row now'], [best, 'best run']] : [[0, 'puzzles so far']];
+  $('nums').innerHTML = N.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+  $('tacbox').hidden = $('histbox').hidden = !n; $('chartsay').textContent = n ? 'Your level, puzzle by puzzle' : 'Your level chart starts with your first puzzle';
+  const T = {}; for (const e of G) for (const t of e.h && e.h.length ? e.h : ['Other']) { T[t] = T[t] || [0, 0]; T[t][1]++; if (e.k === 1) T[t][0]++; }
+  $('tac').innerHTML = Object.entries(T).sort((a, b) => b[1][1] - a[1][1]).map(([t, [a, b]]) => `<div>${esc(t)}<u><i style="width:${a / b * 100}%"></i></u><span>${a} of ${b}</span></div>`).join('');
+  const R = G.map((e, i) => [e, i]).reverse(); $('hist').innerHTML = R.slice(0, shown).map(([e, i]) => `<button data-g="${i}" class="${e.k ? '' : 'miss'}">${+e.p}<small>${e.k === 1 ? 'solved' : e.k ? 'hint' : 'missed'}</small></button>`).join('');
+  $('more').hidden = n <= shown; const miss = G.filter(e => !e.k).length; $('again').hidden = !miss; $('again').textContent = `Retry ${miss} missed`; drawChart();
+}
+function drawChart() {
+  const s = $('chart'), w = s.clientWidth, h = 170; if (!w) return; const L = levels; if (!L.length) { s.innerHTML = `<path d="M0 ${h - 20}H${w}" stroke="#ffffff33" stroke-width="2"/>`; return; }
+  const first = log.find(e => e.lv), P = [first ? first.lv : 1150, ...L], lo = Math.floor((Math.min(...P) - 20) / 50) * 50, hi = Math.ceil((Math.max(...P) + 20) / 50) * 50, X = i => 40 + (w - 48) * i / (P.length - 1), Y = v => 12 + (h - 34) * (1 - (v - lo) / (hi - lo));
+  const d = P.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), e = P.length - 1;
+  s.innerHTML = [lo, (lo + hi) / 2, hi].map(v => `<path d="M40 ${Y(v)}H${w}" stroke="#ffffff26"/><text x="0" y="${Y(v) + 4}">${Math.round(v)}</text>`).join('') + `<path d="${d}" fill="none" stroke="#ffd034" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(e)}" cy="${Y(P[e])}" r="5.500" fill="#ffd034"/><text x="40" y="${h - 1}">start</text><text x="${w}" y="${h - 1}" text-anchor="end">puzzle ${e}</text>`;
+}
+const chartRO = new ResizeObserver(drawChart); chartRO.observe($('chart'));
+function drawAll() { drawLevel(); drawProgress(); saySave(); }
+$('more').onclick = () => { shown += 60; drawProgress(); };
+$('hist').onclick = e => { const b = e.target.closest('button'); if (b) { wanted = 0; queue = []; start(asPuzzle(games()[+b.dataset.g]), false); $('play').scrollIntoView({ behavior: 'smooth' }); } };
+$('again').onclick = () => { queue = games().filter(e => !e.k).reverse(); wanted = 0; start(asPuzzle(queue.shift()), false); $('play').scrollIntoView({ behavior: 'smooth' }); };
+document.querySelector('.seg').onclick = e => { const a = e.target.dataset.a; if (!a) return; prefs.aim = a; keep(); drawLevel(); feed(); };
+
+function chooser() { run++; wanted = 0; cur = null; phase = 'idle'; pick(null); mark('hint', []); markMove(''); C.load('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); orient(false); setup(); B.classList.add('idle'); $('pick').hidden = false; $('tip').hidden = !needsTip; $('ctl').hidden = $('aim').hidden = $('why').hidden = true; say('Where should we start?', 'Pick the closest. It adjusts as you play.'); }
+$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; add({ lv: +b.dataset.l }); begin(); };
+$('relevel').onclick = () => { chooser(); $('play').scrollIntoView({ behavior: 'smooth' }); };
+const asking = y => { $('wipe2').hidden = $('wipe3').hidden = !y; $('wipe').hidden = $('relevel').hidden = y; };
+$('wipe').onclick = () => asking(true); $('wipe3').onclick = () => asking(false);
+$('wipe2').onclick = async () => { asking(false); prefs.reset = Date.now(); log = []; sent = {}; replay(); keep(); drawAll(); chooser(); $('play').scrollIntoView(); if (cloud) try { for (const d of (await cloud.col.get()).docs) if (d.id !== 'prefs') await cloud.doc(d.id).delete(); } catch (e) {} };
+function begin() { $('pick').hidden = $('tip').hidden = true; controls(false); ask(); }
+
+$('acc').textContent = 'The app measures 45 things about each puzzle. They were fitted to 41,500 puzzles rated by real Lichess players, then tested on 5,000 others: half the guesses landed within 203 points, and the average miss was 241. New puzzles haven\u2019t been tried by people, so expect the odd surprise.';
+log = log.filter(e => e.t > (prefs.reset || 0)); replay(); chooser(); drawAll();
+for (let i = 0; i < Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 4) - 1)); i++) { makers.push(null); spawn(w => { makers[i] = w; feed(); }); }
+spawn(w => { judge = w; });
+sfStart(); saySF();
+if (log.length) begin();
+link();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ log, prefs }));
+}
+</script>
+</body>
+</html>
