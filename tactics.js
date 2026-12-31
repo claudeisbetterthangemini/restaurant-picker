@@ -142,7 +142,7 @@ function describe(names) {
    A tactic's share is proportional to its miss rate. With few tries the rate leans on the player's overall rate,
    as if they had already met four average puzzles of that kind, so one unlucky miss doesn't take over.
    OTHER is not a tactic, so it gets a flat tenth. */
-const FLAT = 0.1, LEAN = 4;
+const FLAT = 0.1, LEAN = 4; const MATES = ['Checkmate', 'Back-rank mate', 'Smothered mate'], ENDS = ['Endgame', 'Zugzwang', 'Advanced pawn'];
 function shares(results) {
   const all = results.length ? results.reduce((s, e) => s + 1 - e.k, 0) : 0, base = (all + 0.35 * 10) / (results.length + 10), T = {}; let sum = 0;
   for (const t of ROWS) T[t] = { n: 0, miss: 0 }; T[OTHER] = { n: 0, miss: 0 };
@@ -157,11 +157,13 @@ function choose(pool, target, band, T, led, avoid) {
   const n = led.length, had = {}; for (const t of led) had[t] = (had[t] || 0) + 1; let best = null;
   const tag = b => pool.filter(p => Math.abs(p.rating - target) <= b).map(p => [p, rows(p.themes)]), near = tag(band), wide = tag(band * 2);
   for (const t of [...ROWS, OTHER]) {
-    let fit = near.filter(x => x[1].includes(t)); if (!fit.length) fit = wide.filter(x => x[1].includes(t)); if (!fit.length) continue; const behind = T[t].share * (n + 1) - (had[t] || 0) - (t === avoid ? 0.5 : 0) + Math.random() * 0.2;
+    let fit = near.filter(x => x[1].includes(t)); if (!fit.length) fit = wide.filter(x => x[1].includes(t)); if (!fit.length) continue;
+    /* only puzzles well above the player's level: half as often, or beginners would mostly face puzzles they can't solve */
+    const hard = fit.every(x => x[0].rating > target + band), behind = T[t].share * (hard ? 0.5 : 1) * (n + 1) - (had[t] || 0) - (hard ? 0.4 : 0) - (t === avoid ? 0.5 : 0) + Math.random() * 0.2;
     if (!best || behind > best.behind) best = { behind, lead: t, fit };
   }
   if (!best) return null; let p = null, d = 1e9;      /* prefer puzzles from played-out games over set-up ones */
-  for (const [q, r] of best.fit) { const x = Math.abs(q.rating - target) + (q.set ? 70 : 0) + 25 * (r.length - 1) + Math.random() * 40; if (x < d) { d = x; p = q; } }
+  for (const [q, r] of best.fit) { const x = Math.abs(q.rating - target) + (q.set ? 40 : 0) + 25 * (r.length - 1) + (r.includes('Checkmate') && !MATES.includes(best.lead) ? 90 : 0) + (r.includes('Endgame') && !ENDS.includes(best.lead) ? 80 : 0) + Math.random() * 40; if (x < d) { d = x; p = q; } }
   return { p, lead: best.lead };
 }
 root.Tactics = { name, rows, describe, shares, choose, ROWS, OTHER };

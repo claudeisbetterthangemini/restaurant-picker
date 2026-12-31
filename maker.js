@@ -124,7 +124,7 @@ function step(opt) {
   const style = opt.style === undefined ? 1 : opt.style;
   if (!game || game.over) {
     const mix = opt.mix || [0.3, 0.35]; game = newGame(); const x = rnd(), side = 1 + Math.floor(rnd() * 2);
-    if (style === 0) game.hunt = x < 0.8 ? side : 0; else if (x < mix[0]) game.hunt = side; else if (x < mix[0] + mix[1]) { game.fen = ending(); game.ply = 90; game.wait = Math.floor(rnd() * 5); }
+    if (style === 0) game.hunt = x < (opt.hunt === undefined ? 0.8 : opt.hunt) ? side : 0; else if (x < mix[0]) game.hunt = side; else if (x < mix[0] + mix[1]) { game.fen = ending(); game.ply = 90; game.wait = Math.floor(rnd() * 5); }
     if (game.hunt && rnd() < (style ? 0.3 : 0.75)) { game.fen = sparse(game.hunt - 1); game.ply = 110; }
   }
   C.load(game.fen);
@@ -153,19 +153,21 @@ function step(opt) {
   game.fen = C.fen(); return null;
 }
 /* A made-up endgame to start an easy checkmate hunt from: castled kings, some pawns, a few pieces each. */
-function sparse(strong) {
+function sparse(strong, thick) {      /* thick: a simple middlegame instead, with queens or both rooks on and most pawns left */
   const b = new Array(64).fill(''), free = () => { let s; do s = Math.floor(rnd() * 64); while (b[s]); return s; };
+  const same = ['qr', 'qrb', 'qrn', 'qrr', 'rrb', 'rrbn', 'qbn', 'qrbn'][Math.floor(rnd() * 8)];
   for (const c of [0, 1]) { /* b[rank * 8 + file], rank 0 is White's back rank */
     const r = c ? 7 : 0, r2 = c ? 6 : 1, r3 = c ? 5 : 2, L = c ? x => x : x => x.toUpperCase(), long = rnd() < 0.25;
     const k = long ? 1 + Math.floor(rnd() * 2) : 6 + Math.floor(rnd() * 2); b[r * 8 + k] = L('k');
     for (let f = Math.max(0, k - 1); f <= Math.min(7, k + 1); f++) { const s = rnd() < 0.9 ? r2 * 8 + f : r3 * 8 + f; if (rnd() < 0.93 && !b[s]) b[s] = L('p'); }
-    for (let i = 0; i < 2; i++) { const s = (c ? 6 - Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 3)) * 8 + Math.floor(rnd() * 8); if (!b[s]) b[s] = L('p'); }
+    for (let i = 0; i < (thick ? 5 : 2); i++) { const s = (c ? 6 - Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 3)) * 8 + Math.floor(rnd() * 8); if (!b[s]) b[s] = L('p'); }
     const kit = c === strong ? ['r', 'rr', 'q', 'qr', 'rn', 'rb', 'qn', 'qb'] : ['r', 'rb', 'rn', 'bn', 'q', 'rr', 'qn', 'qb', 'qr', 'rbn'];
-    for (const x of kit[Math.floor(rnd() * kit.length)]) b[free()] = L(x);
+    if (thick) for (const x of same) { let s = free(); for (let i = 0; i < 4 && (c ? s < 32 : s > 31); i++) s = free(); b[s] = L(x); }      /* mostly on their own half */
+    else for (const x of kit[Math.floor(rnd() * kit.length)]) b[free()] = L(x);
   }
   let f = ''; for (let r = 7; r >= 0; r--) { let e = 0; for (let i = 0; i < 8; i++) { const x = b[r * 8 + i]; if (!x) e++; else { f += (e || '') + x; e = 0; } } f += (e || '') + (r ? '/' : ''); }
   f += (strong ? ' w' : ' b') + ' - - 0 ' + (24 + Math.floor(rnd() * 20)); C.load(f);
-  return C.attacked(C.kings[strong], strong ^ 1) || C.attacked(C.kings[strong ^ 1], strong) ? sparse(strong) : C.fen();
+  return C.attacked(C.kings[strong], strong ^ 1) || C.attacked(C.kings[strong ^ 1], strong) ? sparse(strong, thick) : C.fen();
 }
 /* A made-up endgame with level material: kings in the middle, a few pawns, the same or matching pieces. */
 function ending(only) {
@@ -217,7 +219,7 @@ function test(slip, style, opt) {
   root.STAT && root.STAT('candidate');
   if (!onlyMove(5, 60000) || !onlyMove(7, 150000)) return null;      /* quick looks before the slow, careful one */
   const r = follow(few ? 13 : opt.depth || 9, opt.nodes || 400000, 6); if (!r) return null;
-  if (!r.mated && (C.material(C.side) > 0 || (style === 0 && rnd() < 0.6))) return null;   /* the easy tier is mostly checkmates */
+  if (!r.mated && C.material(C.side) > 0) return null;
   if (r.line.length === 1 && !r.mated && cap(slip) && to(slip) === to(r.line[0])) return null;      /* just taking back is no puzzle */
   const after = r.mated ? [] : payoff(r.line); if (!after) return null;      /* it must win something you can see */
   root.STAT && root.STAT('line ' + r.line.length + (r.mated ? ' mate' : ''));
@@ -237,12 +239,12 @@ function carryOn(line) {
 }
 /* Plays the line out until the win shows on the board: at least two points of material that hold, or mate.
    Returns the extra moves, or null if nothing concrete comes of it. */
-function payoff(line) {
+function payoff(line, quick) {
   const us = C.side, start = C.material(us), extra = []; let made = 0, ok = false;
   for (const m of line) { C.make(m); made++; }
   for (let i = 0; i < (C.phase <= 6 ? 13 : 7); i++) {
     const L = C.legal(); if (!L.length) { ok = C.inCheck() && C.side !== us; break; }
-    const r = C.think(7, { nodes: 100000 });
+    const r = C.think(quick ? 5 : 7, { nodes: quick ? 15000 : 100000 });
     if (C.side !== us && C.material(us) - start >= 2 && r.score < -WIN + 40) { const c = cap(r.move) && C.see(r.move) > 0; if (!c) { ok = true; break; } }
     extra.push(r.move); C.make(r.move); made++;
   }
@@ -324,18 +326,52 @@ async function deep(ask, opt) {
   }
   return null;
 }
-/* Sets up a wanted rare tactic on a natural position, checks it, and grows it until it is about as hard as asked. */
-async function compose(ask, want, aim) {
-  if (!play || play.ply > 90 || play.uses > 12) play = newGame(); C.load(play.fen);
-  for (let i = 0; i < 5; i++) { if (!C.legal().length || C.phase < 9) { play = null; return null; } C.make(natural(1, 40)); play.ply++; } play.fen = C.fen(); play.uses = (play.uses || 0) + 1;
-  const fits = p => p && root.Tactics.rows(p.themes).some(t => want.includes(t));
-  for (let i = 0; i < 25; i++) {
-    C.load(play.fen); if (C.inCheck()) return null; const c = root.Compose.compose(want); if (!c) continue;
-    const q = await ask(c.fen, [], 2, 8000); if (!q || !q.length || q[0].s < 200 || (q[1] && q[1].s > 130 && q[0].s < 19990)) continue;
-    let p = await line(ask, c.fen, c.last); if (!fits(p)) continue;
-    if (p.rating < aim - 120) p = await grow(ask, p, fits, aim); if (Math.abs(p.rating - aim) <= 290) { p.set = 1; return p; }
+/* Squares the solution stands on, moves over or lands next to nothing on: these stay as they are while the rest changes. */
+function busySquares(moves) {
+  const busy = new Set(); for (const u of moves) { const a = C.sqFrom(u.slice(0, 2)), b = C.sqFrom(u.slice(2, 4)); busy.add(a); busy.add(b); for (const o of C.K_OFF) { let q = a + o; const way = []; while (!(q & 0x88)) { if (q === b) { way.forEach(x => busy.add(x)); break; } way.push(q); q += o; } } } return busy;
+}
+/* Builds one puzzle for a wanted tactic with this engine alone (the page's Stockfish still has the last word).
+   Starts from few pieces for beginners and from a played-out opening for others, then adds or removes pieces until the
+   difficulty is close to what was asked. */
+function build(goal, aim) {
+  const T = root.Tactics, mates = ['Checkmate', 'Back-rank mate', 'Smothered mate'], few = goal === 'Endgame' || rnd() < 0.12; let raw, floor = few ? 5 + Math.floor(rnd() * 7) : 12 + Math.floor(rnd() * 9);
+  if (few) raw = rnd() < 0.6 ? sparse(rnd() < 0.5 ? 0 : 1) : ending();
+  else if (aim < 1300 && rnd() < (aim < 1000 ? 0.75 : 0.3)) { raw = sparse(rnd() < 0.5 ? 0 : 1, true); if (men() < floor) floor = men() - 1; }
+  else {
+    if (!made || made.uses > 8 || made.ply > 70) { made = newGame(); made.uses = 0; made.old = 8 + Math.floor(rnd() * 34); }
+    C.load(made.fen); do { if (!C.legal().length || C.phase < 12) { made = null; return null; } C.make(natural(1, 40)); made.ply++; } while (made.ply < made.old || rnd() < 0.7);
+    raw = made.fen = C.fen(); made.uses++; if (men() < floor + 1) { made = null; return null; }
+  }
+  const fits = p => p && T.rows(p.themes).includes(goal) && (mates.includes(goal) || !/^Mate in/.test(p.themes[0]) || rnd() < 0.15);
+  for (let i = 0, end = Date.now() + 1500; i < 12 && Date.now() < end; i++) {
+    C.load(raw); if (C.inCheck()) return null; const c = root.Compose.compose([goal]); if (!c) continue;
+    let p = prove(c.fen, c.last, 5, 40000); if (!fits(p)) continue; root.STAT && root.STAT('raw ' + p.rating); if (p.rating > aim + 600 || (aim > 2000 && p.line.length < 14)) continue;      /* too far off to be worth tuning */
+    C.load(p.fen); if (!few && (men() < floor - 3 || C.phase <= 10)) continue; p = tune(p, goal, aim, floor); if (Math.abs(p.rating - aim) > 260) { root.STAT && root.STAT('off level'); continue; }
+    const q = prove(p.fen, p.slip, 8, 250000); if (!fits(q) || Math.abs(q.rating - aim) > 280) { root.STAT && root.STAT('failed proof'); continue; }
+    q.set = 1; if (!q.slip) q.last = ''; return q;
   }
   return null;
+}
+let made = null; const men = () => { let n = 0; for (let s = 0; s < 120; s++) if (!(s & 0x88) && C.bd[s]) n++; return n; };
+/* Solution, gain and difficulty of a position, or null if it is no puzzle. */
+function prove(fen, slip, depth, nodes) {
+  C.load(fen); if (C.legal().length < 2 || C.material(C.side) > 1) return null; const r = follow(depth, nodes, 4); if (!r) return null;
+  if (r.line.length === 1 && !r.mated && cap(slip) && to(slip) === to(r.line[0])) return null;
+  const after = r.mated ? [] : payoff(r.line, depth < 7); if (!after) return null; const p = pack(r, slip, after); if (!slip) p.last = ''; p.slip = slip; return p;
+}
+function tune(p, goal, aim, floor) {
+  C.load(p.fen); const thick = C.phase > 10;      /* a middlegame puzzle stays one: endgames have their own share */
+  let best = p, cur = p; const mv = p.line.split(' '), all = p.line + (p.after ? ' ' + p.after : ''), solo = mv.length === 1 && !/^Mate in/.test(p.themes[0]), busy = busySquares(mv.concat(p.after ? p.after.split(' ').slice(0, 3) : [])), high = aim > 1700, off = x => Math.abs(x.rating - aim), end = Date.now() + (high ? 6000 : 2500); let idle = 0;
+  for (let i = 0; i < (high ? 320 : 90) && idle < (high ? 110 : 40) && off(best) > 70 && Date.now() < end; i++) {
+    idle++; const change = x => x && (cur.rating > aim ? root.Compose.ease(x, busy, floor) : root.Compose.vary(x, busy)); let f = change(cur.fen); if (rnd() < 0.25) f = change(f); if (!f) continue;
+    C.load(f); if (thick && C.phase <= 10) continue; const a = C.think(4, { nodes: 8000 }); if (!a.move || C.uci(a.move) !== mv[0] || a.score < WIN) continue;
+    /* a quick guess with the old solution first: most changes don't help, and a full proof is slow. Now and then a small step back is fine. */
+    const ln = uci2line(all); if (ln.length < mv.length) continue; const own = ln.slice(0, mv.length), rl = solo ? (ln.length >= 3 ? ln.slice(0, 3) : carryOn(own)) : own, g = { rating: rate(features(rl, -1, solo)) }; if (off(g) > off(cur) + rnd() * 14 - 4) continue;
+    const n = prove(f, 0, 5, 30000); if (!n || n.line.split(' ')[0] !== mv[0] || !root.Tactics.rows(n.themes).includes(goal) || off(n) > off(cur) + 14) continue;
+    cur = n; if (off(n) < off(best) - 4) { best = n; idle = 0; }
+  }
+  if (best !== p) { C.load(best.fen); best.slip = root.Compose.last()(uci2line(best.line + (best.after ? ' ' + best.after : ''))); }
+  return best;
 }
 /* Pawn endings where the opponent loses only because they must move: blocked pawns, kings close by. */
 function blocked() {
@@ -356,17 +392,6 @@ async function squeeze(ask) {
     const p = await line(ask, fen, 0); if (p && p.themes.includes('Zugzwang')) { p.set = 1; return p; }
   }
   return null;
-}
-async function grow(ask, p, fits, aim) {
-  let best = p, fen = p.fen, rating = p.rating; const mv = p.line.split(' '), tail = p.after ? p.after.split(' ') : [], busy = new Set();
-  for (const u of mv.concat(tail.slice(0, 4))) { const a = C.sqFrom(u.slice(0, 2)), b = C.sqFrom(u.slice(2, 4)); busy.add(a); busy.add(b); const d = [b - a, 0]; for (const o of C.K_OFF) { let q = a + o; const way = []; while (!(q & 0x88)) { if (q === b) { way.forEach(x => busy.add(x)); break; } way.push(q); q += o; } } }
-  for (let i = 0; i < 110 && rating < aim - 60; i++) {
-    const f = root.Compose.vary(fen, busy); if (!f) continue; C.load(f); const ln = uci2line(p.line + (p.after ? ' ' + p.after : '')); if (ln.length < mv.length) continue;
-    const own = ln.slice(0, mv.length), rl = own.length === 1 && !/^Mate in/.test(p.themes[0]) ? ln.length >= 3 ? ln.slice(0, 3) : carryOn(own) : own, r = rate(features(rl, -1, rl !== own));
-    if (r < rating + 15) continue; const a = await ask(f, [], 2, 8000); if (!a || !a.length || a[0].m !== mv[0] || a[0].s < 200 || (a[1] && a[1].s > 130 && a[0].s < 19990)) continue;
-    fen = f; rating = r;
-  }
-  if (fen === p.fen) return p; C.load(fen); const L = uci2line(p.line + (p.after ? ' ' + p.after : '')), n = await line(ask, fen, root.Compose.last()(L)); if (fits(n)) best = n; return best;
 }
 async function line(ask, start, slip) {
   const mv = []; let mated = false, tail = [];
@@ -390,5 +415,5 @@ function paid(ln, tail) {
   while (made--) C.unmake(); return ok < 0 ? null : extra.slice(0, ok);
 }
 
-root.Maker = { step, deep, compose, squeeze, features, rate, NAMES, wc, uci2line, line2uci, judge, follow, reset() { game = null; } };
+root.Maker = { step, deep, build, squeeze, features, rate, NAMES, wc, uci2line, line2uci, judge, follow, reset() { game = null; } };
 })(typeof self !== 'undefined' ? self : globalThis);

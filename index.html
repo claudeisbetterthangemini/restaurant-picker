@@ -160,12 +160,12 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 <section id="how"><div class="wrap">
   <h2>How it works</h2>
   <dl>
-    <div><dt>Where puzzles come from</dt><dd>Your phone plays quick games against itself. When one side slips and the other gets a single best winning move, that position becomes a puzzle. Rare tactics, like a double check or an interference, almost never turn up that way, so for those the app arranges a few pieces on a realistic position until the tactic works. There is no stored set, and a puzzle you have finished is never dealt again as new.</dd></div>
+    <div><dt>Where puzzles come from</dt><dd>Your phone plays quick games against itself. When one side slips and the other gets a single best winning move, that position becomes a puzzle. That alone gives mostly checkmates to beginners and too few of most tactics to everyone, so the app also builds puzzles: it takes a position, arranges a few pieces until the tactic you need works, then adds, moves or removes others until it suits your level. There is no stored set, and a puzzle you have finished is never dealt again as new.</dd></div>
     <div><dt>Who checks them</dt><dd id="sf">Loading Stockfish, the second checker…</dd></div>
     <div><dt>How your level moves</dt><dd>Solve one first try and it goes up, miss and it goes down. A hint counts as half. Early puzzles move it a lot, later ones a little. If you find another move that clearly wins, it isn’t counted against you.</dd></div>
-    <div><dt>Which tactic comes next</dt><dd>Each tactic’s share of your puzzles follows your miss rate on it: miss it twice as often and it comes up twice as often. Every puzzle you have played counts the same, and a hint counts as half a miss. Until you have met a tactic a few times, its rate leans toward your overall one. One pick in ten is for a puzzle with no named tactic, so you can’t always expect a trick. Some endgame picks have none either, so in simulated play about one puzzle in six had no named tactic. Shares are balanced over your last 60 puzzles. Rare tactics can lag behind their share, because the phone has to find one first.</dd></div>
+    <div><dt>Which tactic comes next</dt><dd>Each tactic’s share of your puzzles follows your miss rate on it: miss it twice as often and it comes up twice as often. Every puzzle you have played counts the same, and a hint counts as half a miss. Until you have met a tactic a few times, its rate leans toward your overall one. One pick in ten is for a puzzle with no named tactic, and some endgame puzzles have none either, so you can’t always expect a trick. Shares are balanced over your last 60 puzzles. A tactic comes up less than its share when every puzzle the phone has for it is well above your level, or when it has yet to make one.</dd></div>
     <div><dt>How good the difficulty guess is</dt><dd id="acc"></dd></div>
-    <div><dt>Where it runs thin</dt><dd>Most puzzles land between 700 and 2000. Outside that range they are rarer, so you may wait longer or get one a bit off your level. The scale follows Lichess puzzle ratings, which usually sit above over-the-board ratings.</dd></div>
+    <div><dt>Where it runs thin</dt><dd>Below a level of about 900, some tactics, such as attraction and interference, are almost never that easy, so they join in as you climb, and the others can run a little harder than you asked for. Above about 2100, puzzles take longer to make, so you may wait or get one a bit off your level. The scale follows Lichess puzzle ratings, which usually sit above over-the-board ratings.</dd></div>
   </dl>
   <div id="reset"><button class="btn" id="relevel">Change my level</button><button class="btn" id="wipe">Erase my progress</button><button class="btn go" id="wipe2" hidden>Yes, erase everything</button><button class="btn" id="wipe3" hidden>Keep it</button></div>
   <p id="save"></p>
@@ -285,8 +285,9 @@ const BAND = 150, KEEP = 300; let touched = performance.now();
 const near = () => { const t = target(); return pool.filter(p => Math.abs(p.rating - t) <= BAND); };
 function feed() {
   const N = near(), have = {}; for (const p of N) for (const t of Tactics.rows(p.themes)) have[t] = (have[t] || 0) + 1;
-  const want = Tactics.ROWS.filter(t => !(have[t] > 1)), awake = performance.now() - touched < 180000, need = !document.hidden && (N.length < 5 || (awake && (N.length < 30 || (want.length && N.length < 120))));
-  for (const w of makers) w && w.postMessage({ on: !!need, aim: Math.round(target()), want, low: N.length < 6 }); making = need;
+  const t = target(), wide = {}; for (const p of pool) { const d = Math.abs(p.rating - t); if (d > BAND && d <= BAND * 2) for (const x of Tactics.rows(p.themes)) wide[x] = (wide[x] || 0) + 1; }
+  const want = [...Tactics.ROWS, Tactics.OTHER].filter(t => !(have[t] > 1)), full = want.filter(t => wide[t] > 3), awake = performance.now() - touched < 180000, need = !document.hidden && (N.length < 5 || (awake && (N.length < 30 || (want.length && N.length < 120))));
+  for (const w of makers) w && w.postMessage({ on: !!need, aim: Math.round(target()), want, full, low: N.length < 6 }); making = need;
 }
 async function got(p) {
   if (!await approve(p)) return; p.v = 2;
