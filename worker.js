@@ -3,7 +3,7 @@
    The page can hand over the source files as text when it cannot be loaded by address. */
 if (!self.Maker) importScripts('engine.js', 'openings.js', 'model.js', 'tactics.js', 'compose.js', 'maker.js');
 
-let aim = 1200, on = false, turn = 0, want = [], running = false, part = 1, low = false, full = [];
+let aim = 1200, on = false, turn = 0, want = [], running = false, part = 1, low = false, bare = false, full = [];
 const chan = new MessageChannel(); chan.port1.onmessage = tick;
 const next = () => chan.port2.postMessage(0);
 const MATES = ['Checkmate', 'Back-rank mate', 'Smothered mate'], ENDS = ['Endgame', 'Zugzwang', 'Advanced pawn'];
@@ -53,11 +53,12 @@ async function tick() {
     const all = Object.keys(Compose.SETUPS), rare = want.filter(t => all.includes(t) && !(t === 'Back-rank mate' && aim < 1200)),      /* self-play already gives beginners plenty of those */
       r = Math.random(), deep = fish && fish.ready && Math.random() < part;
     /* Self-play finds easy and middling puzzles; near the top it finds almost none, so there both threads mostly build.
-       The deep search is worth its time from about 1200 up. */
-    const share = !deep ? (aim > 1700 ? (low ? 0.7 : 0.9) : 0.6) : aim < 1200 ? 0.65 : aim > 2050 ? 0.7 : 0.35;
-    if (want.includes('Zugzwang') && fish && fish.ready && r > 0.93) { p = await Maker.squeeze(ask); if (p && Math.abs(p.rating - aim) > 320) p = null; }
+       The deep search is worth its time from about 1200 up. bare: hardly a puzzle in stock, so quick ones come first,
+       or a new player could wait more than a minute. */
+    const share = bare ? 0 : !deep ? (aim > 1700 ? (low ? 0.7 : 0.9) : 0.6) : aim < 1200 ? 0.65 : aim > 2050 ? 0.7 : 0.35;
+    if (!bare && want.includes('Zugzwang') && fish && fish.ready && r > 0.93) { p = await Maker.squeeze(ask); if (p && Math.abs(p.rating - aim) > 320) p = null; }
     else if (r < share && (rare.length || aim > 1700)) p = build(rare.length ? rare : all);
-    else if (deep && aim >= 1200) p = await Maker.deep(ask, { want: low ? [] : want, look: aim > 1700 ? 2 : 1, endings: wants(ENDS) ? 0.35 : 0.15, sharp: low ? 0.5 : 0.6 });      /* low: nearly empty, so anything good near the level */
+    else if (deep && aim >= 1200) p = await Maker.deep(ask, { want: low || bare ? [] : want, look: aim > 1700 ? 2 : 1, endings: wants(ENDS) ? 0.35 : 0.15, sharp: low ? 0.5 : 0.6 });      /* low: nearly empty, so anything good near the level */
     else { if (turn++ % 40 === 0) now = style(); p = Maker.step({ style: now, nodes: 250000, mix: mix(), hunt: wants(MATES) ? 0.8 : 0.3 }); if (p) { now = style(); Maker.reset(); } }
   } catch (e) { Maker.reset(); console.error('puzzle maker: ' + (e.stack || e)); }
   running = false; if (p) { delete p.f; postMessage({ puzzle: p }); }
@@ -71,7 +72,7 @@ function rename(list) {
 onmessage = e => {
   const d = e.data;
   if (d.deep) { part = d.part || 1; hire(d.deep); }
-  if (d.aim) aim = d.aim; if (d.want) { want = d.want; low = !!d.low; full = d.full || []; }
+  if (d.aim) aim = d.aim; if (d.want) { want = d.want; low = !!d.low; bare = !!d.bare; full = d.full || []; }
   if (d.on !== undefined) { const was = on; on = d.on; if (on && !was) next(); }
   if (d.rename) for (let i = 0; i < d.rename.length; i += 25) postMessage({ named: rename(d.rename.slice(i, i + 25)) });
   if (d.judge) { let r; try { r = Maker.judge(d.judge.fen, d.judge.move); } catch (x) { r = { good: false }; } postMessage({ verdict: { id: d.judge.id, good: r.good } }); }

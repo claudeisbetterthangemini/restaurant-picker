@@ -287,7 +287,7 @@ function feed() {
   const N = near(), have = {}; for (const p of N) for (const t of Tactics.rows(p.themes)) have[t] = (have[t] || 0) + 1;
   const t = target(), wide = {}; for (const p of pool) { const d = Math.abs(p.rating - t); if (d > BAND && d <= BAND * 2) for (const x of Tactics.rows(p.themes)) wide[x] = (wide[x] || 0) + 1; }
   const want = [...Tactics.ROWS, Tactics.OTHER].filter(t => !(have[t] > 1)), full = want.filter(t => wide[t] > 3), awake = performance.now() - touched < 180000, need = !document.hidden && (N.length < 5 || (awake && (N.length < 30 || (want.length && N.length < 120))));
-  for (const w of makers) w && w.postMessage({ on: !!need, aim: Math.round(target()), want, full, low: N.length < 6 }); making = need;
+  for (const w of makers) w && w.postMessage({ on: !!need, aim: Math.round(target()), want, full, low: N.length < 6, bare: pool.length < 3 }); making = need;
 }
 async function got(p) {
   if (!await approve(p)) return; p.v = 2;
