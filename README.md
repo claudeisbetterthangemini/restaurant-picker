@@ -13,7 +13,7 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 - `model.js`: difficulty model fitted to 41,523 Lichess puzzles
 - `openings.js`: common openings, used as starting points
 - `worker.js`: runs the puzzle maker in the background
-- `sw.js`: keeps the app on the device for offline play. Raise the number in `chess-3` with every release, or phones keep the old files.
+- `sw.js`: keeps the app on the device for offline play. Raise the number in `chess-4` with every release, or phones keep the old files.
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 
 Difficulty data and openings come from the [Lichess open database](https://database.lichess.org) (CC0).
