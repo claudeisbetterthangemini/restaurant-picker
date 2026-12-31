@@ -130,6 +130,13 @@ const ROWS = ['Fork', 'Pin', 'Skewer', 'Discovered attack', 'Double check', 'Def
 const SAME = { 'Discovered check': 'Discovered attack', Promotion: 'Advanced pawn', Underpromotion: 'Advanced pawn' };
 function rows(names) { const r = []; for (const n of names || []) { const x = /^Mate in/.test(n) ? 'Checkmate' : SAME[n] || n; if (ROWS.includes(x) && !r.includes(x)) r.push(x); } return r.some(x => x !== 'Endgame') ? r : r.concat(OTHER); }
 
+/* What the player reads after a puzzle: always the names in ROWS, so it matches the list, with any finer detail in brackets. */
+const DETAIL = { 'Discovered check': 'with check', Promotion: 'promotes', Underpromotion: 'underpromotes' };
+function describe(names) {
+  const R = rows(names), more = {}; for (const n of names || []) { if (R.includes(n)) continue; const x = /^Mate in/.test(n) ? 'Checkmate' : SAME[n] || (R.includes(OTHER) ? OTHER : R[0]); (more[x] = more[x] || []).push(DETAIL[n] || n[0].toLowerCase() + n.slice(1)); }
+  return R.map(r => r + (more[r] ? ' (' + more[r].join(', ') + ')' : '')).join(', ');
+}
+
 /* ---------- how often each tactic should come up ----------
    results: [{ r: rows, k: 1 solved first try, .5 with a hint, 0 missed }], every puzzle ever, all counted the same.
    A tactic's share is proportional to its miss rate. With few tries the rate leans on the player's overall rate,
@@ -157,5 +164,5 @@ function choose(pool, target, band, T, led, avoid) {
   for (const [q, r] of best.fit) { const x = Math.abs(q.rating - target) + (q.set ? 70 : 0) + 25 * (r.length - 1) + Math.random() * 40; if (x < d) { d = x; p = q; } }
   return { p, lead: best.lead };
 }
-root.Tactics = { name, rows, shares, choose, ROWS, OTHER };
+root.Tactics = { name, rows, describe, shares, choose, ROWS, OTHER };
 })(typeof self !== 'undefined' ? self : globalThis);

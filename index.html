@@ -126,7 +126,7 @@ h1{font-size:19px;font-weight:700;line-height:1.1;padding-bottom:4px}
 #chart text{fill:var(--ondim);font-size:13px;font-family:inherit}
 h3{font-size:19px;margin:0 0 10px;font-weight:700}
 #tac{display:grid;gap:9px}
-#tacsay,#unmet{color:var(--ondim);font-size:15px;padding-bottom:12px}#unmet{padding:12px 0 0}
+#tacsay,#odd,#unmet{color:var(--ondim);font-size:15px;padding-bottom:12px}#odd,#unmet{padding:12px 0 0}
 #tac b{text-align:right;color:var(--sun);font-variant-numeric:tabular-nums}
 #tac div{display:grid;grid-template-columns:122px minmax(0,1fr) 74px 32px;gap:8px;align-items:center;font-size:16px;line-height:1.15}
 #tac u{display:block;height:12px;border-radius:6px;background:#ffffff24;text-decoration:none;overflow:hidden}
@@ -142,7 +142,7 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 <section id="prog"><div class="wrap">
   <div><h2>Your progress</h2><div id="nums"></div></div>
   <div><h3 id="chartsay">Your level, puzzle by puzzle</h3><svg id="chart" role="img" aria-label="Line chart of your level after each puzzle"></svg></div>
-  <div id="tacbox"><h3>Your tactics, weakest first</h3><p id="tacsay">The more often you miss a tactic, the more often it comes up. The last column is its share of your next puzzles.</p><div id="tac"></div><p id="unmet"></p></div>
+  <div id="tacbox"><h3>Your tactics, weakest first</h3><p id="tacsay">The more often you miss a tactic, the more often it comes up. The last column is its share of your next puzzles.</p><div id="tac"></div><p id="odd"></p><p id="unmet"></p></div>
   <div id="histbox"><h3>Past puzzles</h3><div id="hist"></div><div class="row"><button class="btn" id="more" hidden>Show older</button><button class="btn" id="again" hidden></button></div></div>
 </div></section>
 
@@ -406,8 +406,8 @@ function sanLine(moves) { C.load(cur.p.fen); let o = []; for (const u of moves) 
 const half = x => Number.isInteger(x) ? x : x.toFixed(1);
 function explain() {
   const p = cur.p, full = sanLine(cur.all), mate = isMate(), us = p.fen.split(' ')[1] === 'b' ? 1 : 0, end = C.material(us); C.load(p.fen); const gain = end - C.material(us);
-  const tags = p.themes.filter(t => t !== 'Endgame'), w = $('why'), L = cur.rated && cur.lead && cur.lead !== Tactics.OTHER && plan[cur.lead]; w.hidden = false;
-  w.innerHTML = `<b>${esc(full)}</b><br>${tags.length ? esc(tags.join(', ')) + '. ' : ''}${mate ? '' : gain > 0 ? `Wins ${gain} point${gain > 1 ? 's' : ''} of material. ` : ''}Rated about ${esc(p.rating)}.${L && L.n > 1 ? `<br>Picked to practice: ${esc(cur.lead)}. You\u2019ve missed ${half(L.miss)} of ${L.n}.` : ''}`;
+  const w = $('why'), L = cur.rated && cur.lead && cur.lead !== Tactics.OTHER && plan[cur.lead]; w.hidden = false;
+  w.innerHTML = `<b>${esc(full)}</b><br>${esc(Tactics.describe(p.themes))}. ${mate ? '' : gain > 0 ? `Wins ${gain} point${gain > 1 ? 's' : ''} of material. ` : ''}Rated about ${esc(p.rating)}.${L && L.n > 1 ? `<br>Picked to practice: ${esc(cur.lead)}. You\u2019ve missed ${half(L.miss)} of ${L.n}.` : ''}`;
   controls(true); cur.at = Math.min(cur.i, cur.all.length); jump(cur.at, true); $('next').textContent = queue.length ? 'Next missed puzzle' : 'Next puzzle';
 }
 function jump(n, still) { /* steps through the finished line */
@@ -436,6 +436,7 @@ function drawProgress() {
   $('tacbox').hidden = $('histbox').hidden = !n; $('chartsay').textContent = n ? 'Your level, puzzle by puzzle' : 'Your level chart starts with your first puzzle';
   const met = Object.entries(plan).filter(([, x]) => x.n).sort((a, b) => b[1].share - a[1].share), other = met.findIndex(x => x[0] === Tactics.OTHER); if (other >= 0) met.push(met.splice(other, 1)[0]);
   $('tac').innerHTML = met.map(([t, x]) => `<div>${esc(t)}<u><i style="width:${(1 - x.miss / x.n) * 100}%"></i></u><span>${half(x.n - x.miss)} of ${x.n}</span><b>${(x.share * 100).toFixed(0)}%</b></div>`).join('');
+  $('odd').hidden = !plan[Tactics.OTHER].n; $('odd').textContent = Tactics.OTHER + ': quiet moves, and winning captures or checks that fit nothing else on the list.';
   const not = Tactics.ROWS.filter(t => !plan[t].n); $('unmet').hidden = !not.length; $('unmet').textContent = 'Not met yet: ' + not.join(', ') + '. Each starts at your average miss rate.';
   const R = G.map((e, i) => [e, i]).reverse(); $('hist').innerHTML = R.slice(0, shown).map(([e, i]) => `<button data-g="${i}" class="${e.k ? '' : 'miss'}">${+e.p}<small>${e.k === 1 ? 'solved' : e.k ? 'hint' : 'missed'}</small></button>`).join('');
   $('more').hidden = n <= shown; const miss = G.filter(e => !e.k).length; $('again').hidden = !miss; $('again').textContent = `Retry ${miss} missed`; drawChart();
