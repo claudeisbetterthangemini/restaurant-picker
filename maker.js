@@ -1,6 +1,6 @@
 /* Endless chess puzzles: the puzzle maker.
    Plays fast, imperfect games against itself. Whenever one side slips and the other gets exactly one winning move,
-   that position becomes a puzzle. Needs engine.js first, then openings.js and model.js. */
+   that position becomes a puzzle. Needs engine.js first, then openings.js, model.js and tactics.js. */
 (function (root) {
 'use strict';
 const C = root.Chess, think0 = C.think, { VAL, PTS, MATE, MATEISH } = C;
@@ -13,13 +13,15 @@ const GAP = 0.5;   /* the right move must beat every other move by this much win
 const from = m => m & 127, to = m => m >> 7 & 127, cap = m => m >> 14 & 7, promo = m => m >> 18 & 7;
 
 /* The only winning move here, or null. */
-function onlyMove(depth, budget) {
+/* forMate: other ways to win are allowed as long as they are not checkmates too. */
+function onlyMove(depth, budget, forMate) {
   const a = C.think(depth, { nodes: budget }); if (!a.move) return null;
   if (a.score < WIN) { root.STAT && root.STAT('rej low'); return null; }
   const mate = a.score > MATEISH, last = mate && MATE - a.score === 1;
   if (last) return a;
   const skip = promo(a.move) === 5 ? C.legal().filter(m => from(m) === from(a.move) && to(m) === to(a.move)) : [a.move];
-  const bound = Math.round(Math.min(90, scoreFor(wc(a.score) - GAP)));
+  if (forMate && !mate) return null;
+  const bound = forMate ? MATEISH : Math.round(Math.min(90, scoreFor(wc(a.score) - GAP)));
   const b = C.think(depth, { nodes: budget, skip, alpha: bound - 1, beta: bound });
   if (b.move && b.score >= bound) { root.STAT && root.STAT('rej second'); return null; }
   a.thin = b.depth < Math.min(depth, 6) && b.move ? 1 : 0;
@@ -27,10 +29,10 @@ function onlyMove(depth, budget) {
 }
 
 /* Follows the forced line from here. Returns the solver's and defender's moves in turn, ending on a solver move. */
-function follow(depth, budget, maxMoves) {
+function follow(depth, budget, maxMoves, forMate) {
   const line = []; let made = 0, first = null, mated = false;
   for (let k = 0; k < maxMoves; k++) {
-    const s = onlyMove(depth, budget); if (!s || s.thin) break;
+    const s = onlyMove(depth, budget, forMate); if (!s || s.thin) break;
     if (!first) first = s;
     line.push(s.move); C.make(s.move); made++;
     if (!C.legal().length) { mated = C.inCheck(); break; }
@@ -101,48 +103,6 @@ function rate(f) {
   return Math.max(M.min, Math.min(M.max, Math.round(s)));
 }
 
-/* ---------- naming the tactic ---------- */
-function themes(line, own) {
-  own = own || line.length;
-  const out = [], us = C.side, them = us ^ 1, startMat = C.material(us); let made = 0, low = 0;
-  const add = t => { if (!out.includes(t)) out.push(t); };
-  const solver = line.filter((_, i) => i % 2 === 0 && i < own); let mate = false;
-  for (let i = 0; i < line.length; i++) {
-    const m = line[i];
-    if (i % 2) { C.make(m); made++; low = Math.min(low, C.material(us) - startMat); continue; }
-    if (i >= own) { C.make(m); made++; continue; }
-    const pc = C.bd[from(m)] & 7, victimFree = cap(m) > 1 && !C.attacked(to(m), them);
-    C.make(m); made++; const k = C.kings[them], chk = C.inCheck(), none = !C.legal().length;
-    const direct = chk && hits(to(m), k);
-    if (promo(m)) add(promo(m) === 5 ? 'Promotion' : 'Underpromotion');
-    if (chk && !direct) add('Discovered check'); else if (chk && doubleCheck(k, us, to(m))) add('Double check');
-    if (chk && none) {
-      mate = true; const kr = k >> 4, home = them ? 7 : 0;
-      if (kr === home && (pc === 4 || pc === 5) && (to(m) >> 4) === home && blockedAhead(k, them)) add('Back-rank mate');
-      if (pc === 2 && C.K_OFF.every(o => (k + o) & 0x88 || (C.bd[k + o] && C.bd[k + o] >> 3 === them))) add('Smothered mate');
-    }
-    /* fork: the piece now hits two targets, and the line cashes one in */
-    if (i + 2 < line.length && from(line[i + 2]) === to(m) && cap(line[i + 2]) && to(line[i + 2]) !== to(line[i + 1])) {
-      const T = targets(to(m), us); if (T.length > 1) add('Fork');
-      const s = to(line[i + 2]), w = from(line[i + 1]);
-      if (pc >= 3 && pc <= 5 && w !== s && between(to(m), s, w)) add('Skewer');
-    }
-    if (i === 0 && victimFree && own === 1 && !mate) add('Hanging piece');
-  }
-  while (made--) C.unmake();
-  if (low <= -2) add('Sacrifice');
-  C.make(solver[0]); const q = !cap(solver[0]) && !promo(solver[0]) && !C.inCheck(); C.unmake(); if (q && !out.length) add('Quiet move');
-  if (!out.length && !mate) add(cap(solver[0]) ? 'Winning capture' : 'Winning check');
-  if (mate) out.unshift('Mate in ' + solver.length);
-  if (C.phase <= 8) add('Endgame');
-  return out;
-}
-function hits(s, t) { const p = C.bd[s] & 7, c = C.bd[s] >> 3, d = t - s; if (p === 1) return c ? d === -15 || d === -17 : d === 15 || d === 17; if (p === 2) return C.N_OFF.includes(d); if (p === 6) return C.K_OFF.includes(d); for (const o of C.SLIDE[p]) { let q = s + o; while (!(q & 0x88)) { if (q === t) return true; if (C.bd[q]) break; q += o; } } return false; }
-function doubleCheck(k, us, moved) { for (let s = 0; s < 120; s++) if (!(s & 0x88) && s !== moved && C.bd[s] && C.bd[s] >> 3 === us && hits(s, k)) return true; return false; }
-function blockedAhead(k, them) { const d = them ? -16 : 16; for (let f = -1; f <= 1; f++) { const s = k + d + f; if (!(s & 0x88) && !(C.bd[s] && C.bd[s] >> 3 === them)) return false; } return true; }
-function targets(s, us) { const v = VAL[C.bd[s] & 7], r = []; for (let t = 0; t < 120; t++) { if (t & 0x88) continue; const p = C.bd[t]; if (!p || p >> 3 === us || !hits(s, t)) continue; const pt = p & 7; if (pt === 6 || VAL[pt] > v || (pt !== 1 && !C.attacked(t, us ^ 1))) r.push(t); } return r; }
-function between(a, b, x) { for (const o of C.K_OFF) { let q = a + o, hit = false; while (!(q & 0x88)) { if (q === x) hit = true; if (q === b) return hit; q += o; } } return false; }
-
 /* ---------- self-play ---------- */
 const rnd = () => Math.random();
 let game = null;
@@ -162,9 +122,13 @@ function natural(depth, T) {
    opt.style 0 to 3: how far ahead a slip still looks fine. 0 is a plain blunder; deeper means harder puzzles. */
 function step(opt) {
   const style = opt.style === undefined ? 1 : opt.style;
-  if (!game || game.over) { game = newGame(); game.hunt = style === 0 && rnd() < 0.8 ? 1 + Math.floor(rnd() * 2) : 0; if (game.hunt && rnd() < 0.75) { game.fen = sparse(game.hunt - 1); game.ply = 110; } }
+  if (!game || game.over) {
+    const mix = opt.mix || [0.3, 0.35]; game = newGame(); const x = rnd(), side = 1 + Math.floor(rnd() * 2);
+    if (style === 0) game.hunt = x < 0.8 ? side : 0; else if (x < mix[0]) game.hunt = side; else if (x < mix[0] + mix[1]) { game.fen = ending(); game.ply = 90; game.wait = Math.floor(rnd() * 5); }
+    if (game.hunt && rnd() < (style ? 0.3 : 0.75)) { game.fen = sparse(game.hunt - 1); game.ply = 110; }
+  }
   C.load(game.fen);
-  if (game.hunt) return hunt();
+  if (game.hunt) return hunt(style);
   if (game.slips.length) {
     const slip = game.slips.pop(); C.make(slip); C.load(C.fen());
     const p = C.legal().length > 1 ? test(slip, style, opt) : null;
@@ -203,18 +167,37 @@ function sparse(strong) {
   f += (strong ? ' w' : ' b') + ' - - 0 ' + (24 + Math.floor(rnd() * 20)); C.load(f);
   return C.attacked(C.kings[strong], strong ^ 1) || C.attacked(C.kings[strong ^ 1], strong) ? sparse(strong) : C.fen();
 }
-/* Easy tier: one side plays well, the other carelessly, until the careful side can force checkmate. */
-function hunt() {
-  for (let i = 0; i < 4; i++) {
+/* A made-up endgame with level material: kings in the middle, a few pawns, the same or matching pieces. */
+function ending(only) {
+  const b = new Array(64).fill(''), pick = a => a[Math.floor(rnd() * a.length)], at = (r, f) => r * 8 + f;
+  const kits = pick(only || [['', ''], ['', ''], ['r', 'r'], ['r', 'r'], ['r', 'r'], ['rr', 'rr'], ['b', 'n'], ['n', 'b'], ['b', 'b'], ['n', 'n'], ['q', 'q'], ['rb', 'rn'], ['rn', 'rb'], ['rb', 'rb'], ['rn', 'rn']]);
+  const n = 2 + Math.floor(rnd() * 4), files = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => rnd() - 0.5);
+  for (const c of [0, 1]) for (let i = 0; i < n; i++) { /* most files are shared, some hold a passed pawn */
+    const f = files[(rnd() < 0.7 ? i : i + 3) % 8], up = 1 + Math.floor(rnd() * rnd() * 5), q = at(c ? 7 - up : up, f); if (!b[q] && ![...Array(6).keys()].some(k => b[at(k + 1, f)] === (c ? 'p' : 'P'))) b[q] = c ? 'p' : 'P';
+  }
+  const free = (lo, hi) => { let q; do q = at(lo + Math.floor(rnd() * (hi - lo + 1)), Math.floor(rnd() * 8)); while (b[q]); return q; };
+  b[free(0, 4)] = 'K'; b[free(3, 7)] = 'k'; for (const x of kits[0]) b[free(0, 6)] = x.toUpperCase(); for (const x of kits[1]) b[free(1, 7)] = x;
+  let f = ''; for (let r = 7; r >= 0; r--) { let e = 0; for (let i = 0; i < 8; i++) { const x = b[at(r, i)]; if (!x) e++; else { f += (e || '') + x; e = 0; } } f += (e || '') + (r ? '/' : ''); }
+  C.load(f + (rnd() < 0.5 ? ' w' : ' b') + ' - - 0 40');
+  const k = C.kings, close = Math.max(Math.abs((k[0] >> 4) - (k[1] >> 4)), Math.abs((k[0] & 7) - (k[1] & 7))) < 2;
+  return close || C.inCheck() || C.attacked(C.kings[C.side ^ 1], C.side) || Math.abs(C.material(0)) > 1 ? ending(only) : C.fen();
+}
+/* Checkmate attacks: one side plays well, the other carelessly, until the careful side can force mate.
+   Higher styles look for longer mates against better defence, and skip mates in one. */
+function hunt(style) {
+  for (let i = 0; i < (style ? 2 : 4); i++) {
     const L = C.legal(); if (!L.length || C.half >= 30 || game.ply > 160 || C.repeated()) { game.over = true; return null; }
-    const strong = C.side === game.hunt - 1;
-    if (strong && game.last) {
-      const t = C.think(4, { nodes: 12000 });
+    if (C.side === game.hunt - 1 && game.last) {
+      const t = C.think([4, 5, 6, 7][style], { nodes: [12000, 25000, 60000, 110000][style] });
       if (t.score > MATEISH) {
-        const r = follow(7, 150000, 3); if (r && r.mated) { game.over = true; C.load(C.fen()); return pack(r, game.last, []); }
+        if (MATE - t.score > 1 || !style) {
+          C.load(C.fen()); const strict = follow(7, 150000, 5), r = strict && strict.mated ? strict : follow(9, 300000, 5, true);
+          if (r && r.mated) { game.over = true; const p = pack(r, game.last, []); if (r !== strict) p.goal = 'mate'; return p; }
+        }
+        if (!style || MATE - t.score > 5) { game.over = true; return null; }
       }
-      game.last = t.move && rnd() < 0.5 ? t.move : natural(2, 25);
-    } else game.last = natural(1, 140);
+      game.last = t.move && t.score < MATEISH && rnd() < 0.5 ? t.move : natural(2, 25);
+    } else game.last = natural(1, [140, 90, 60, 45][style]);
     C.make(game.last); game.ply++;
   }
   game.fen = C.fen(); return null;
@@ -223,18 +206,19 @@ function hunt() {
 function threat(style) {
   if (C.inCheck()) return false; C.pass(); let ok = false, seen = 0;
   if (!C.inCheck()) {
-    const t = C.think(style + 3, { nodes: [2000, 8000, 25000, 70000][style], each: (d, m, s) => { if (!seen && s >= WIN) seen = d; } });
-    if (t.score >= WIN && seen >= style - 1) ok = !!onlyMove(style + 3, 40000);
+    const more = C.phase <= 6 ? 3 : 0, t = C.think(style + 3 + more, { nodes: [2000, 8000, 25000, 70000][style], each: (d, m, s) => { if (!seen && s >= WIN) seen = d; } });
+    if (t.score >= WIN && seen >= style - 1) ok = !!onlyMove(style + 3 + more, 40000);
   }
   C.unpass(); return ok;
 }
 /* The opponent has just played `slip`. Is there exactly one winning answer? */
 function test(slip, style, opt) {
-  const t = C.think(style < 2 ? 5 : 6, { nodes: 80000, alpha: WIN - 1, beta: WIN }); if (t.score < WIN) return null;
+  const few = C.phase <= 6, t = C.think((style < 2 ? 5 : 6) + (few ? 3 : 0), { nodes: 80000, alpha: WIN - 1, beta: WIN }); if (t.score < WIN) return null;
   root.STAT && root.STAT('candidate');
   if (!onlyMove(5, 60000) || !onlyMove(7, 150000)) return null;      /* quick looks before the slow, careful one */
-  const r = follow(opt.depth || 9, opt.nodes || 400000, 6); if (!r) return null;
+  const r = follow(few ? 13 : opt.depth || 9, opt.nodes || 400000, 6); if (!r) return null;
   if (!r.mated && (C.material(C.side) > 0 || (style === 0 && rnd() < 0.6))) return null;   /* the easy tier is mostly checkmates */
+  if (r.line.length === 1 && !r.mated && cap(slip) && to(slip) === to(r.line[0])) return null;      /* just taking back is no puzzle */
   const after = r.mated ? [] : payoff(r.line); if (!after) return null;      /* it must win something you can see */
   root.STAT && root.STAT('line ' + r.line.length + (r.mated ? ' mate' : ''));
   return pack(r, slip, after);
@@ -244,7 +228,7 @@ function pack(r, slip, after) {
   /* the human-rated puzzles the model learned from carry on to the capture, so rate one-movers the same way */
   let rl = r.line; if (rl.length === 1 && !r.mated) rl = after.length >= 2 ? rl.concat(after.slice(0, 2)) : carryOn(rl);
   const f = features(rl, to(slip), rl !== r.line);
-  return { key: C.hash, fen: C.fen(), last: C.uci(slip), line: line2uci(r.line), after: after.length ? line2uci(r.line.concat(after)).split(' ').slice(r.line.length).join(' ') : '', rating: rate(f), themes: themes(r.line.concat(after), r.line.length), f };
+  return { key: C.hash, fen: C.fen(), last: C.uci(slip), line: line2uci(r.line), after: after.length ? line2uci(r.line.concat(after)).split(' ').slice(r.line.length).join(' ') : '', rating: rate(f), themes: root.Tactics.name(r.line.concat(after), r.line.length, slip && cap(slip) ? to(slip) : -1), f };
 }
 function carryOn(line) {
   const l = line.slice(); let made = 0; for (const m of l) { C.make(m); made++; }
@@ -256,7 +240,7 @@ function carryOn(line) {
 function payoff(line) {
   const us = C.side, start = C.material(us), extra = []; let made = 0, ok = false;
   for (const m of line) { C.make(m); made++; }
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (C.phase <= 6 ? 13 : 7); i++) {
     const L = C.legal(); if (!L.length) { ok = C.inCheck() && C.side !== us; break; }
     const r = C.think(7, { nodes: 100000 });
     if (C.side !== us && C.material(us) - start >= 2 && r.score < -WIN + 40) { const c = cap(r.move) && C.see(r.move) > 0; if (!c) { ok = true; break; } }
@@ -276,5 +260,135 @@ function judge(fenNow, uciMove) {
   return { good: wc(s) > 0.55 && wc(s) > wc(best.score) - 0.35, score: s, best: best.score };
 }
 
-root.Maker = { step, features, themes, rate, NAMES, wc, uci2line, line2uci, judge, follow, reset() { game = null; } };
+/* ---------- deep search: Stockfish hunts for ideas this engine is too shallow to see ----------
+   ask(fen, moves, lines, nodes) answers with [{ m: move, s: score }], best first, plus the expected line in .pv.
+   Resolves to one puzzle, or null when this position had none. */
+const chance = v => 2 / (1 + Math.exp(-0.00368208 * v)) - 1;
+let play = null;
+/* Sharpens the current position: the player gets a few free attacking moves, then gives up material until it is level again.
+   That is where sacrifices, deflections, double checks and lures live. The opponent is to move. Returns a position or null. */
+async function sharpen(ask) {
+  const them = C.side, us = them ^ 1, moves = 2 + Math.floor(rnd() * 3); let made = 0;
+  if (C.inCheck()) return null; C.pass(); made++;
+  for (let i = 0; i < moves; i++) {
+    const k = C.kings[them], opts = [];
+    for (const m of C.legal()) {
+      if (cap(m) || promo(m) || (C.bd[from(m)] & 7) === 6 || quietSee(m) < 0) continue; C.make(m);
+      if (!C.inCheck()) { let v = rnd() * 2; const q = to(m), t = C.bd[q] & 7;
+        if (t > 1) { for (const o of C.K_OFF) if (!((k + o) & 0x88) && reach(q, k + o)) v += 1.2; for (let s = 0; s < 120; s++) if (!(s & 0x88) && C.bd[s] && C.bd[s] >> 3 === them && (C.bd[s] & 7) > 1 && reach(q, s, true)) v += 0.8; if (Math.max(Math.abs((k >> 4) - (q >> 4)), Math.abs((k & 7) - (q & 7))) < 4) v += 0.8; }
+        opts.push([m, v]); }
+      C.unmake();
+    }
+    if (!opts.length) break; opts.sort((a, b) => b[1] - a[1]); C.make(opts[Math.floor(rnd() * Math.min(4, opts.length))][0]); made++;
+    if (i < moves - 1) { if (C.inCheck()) break; C.pass(); made++; }
+  }
+  if (C.side !== them) return null; let f = C.fen().split(' '); f[3] = '-'; f[4] = '0';
+  for (let i = 0; i < 3; i++) {
+    const a = await ask(f.join(' '), [], 1, 2500); if (!a || !a.length) return null; if (a[0].s >= -90 && a[0].s < 450) return f.join(' '); if (a[0].s >= 450) return null;
+    C.load(f.join(' ')); const over = -a[0].s, want = over > 700 ? [4, 5] : over > 420 ? [4, 3, 2] : over > 230 ? [2, 3] : [1], pool = []; for (let s = 0; s < 120; s++) if (!(s & 0x88) && C.bd[s] && C.bd[s] >> 3 === us && want.includes(C.bd[s] & 7)) pool.push(s);
+    if (!pool.length) return null; f[0] = without(f[0], pool[Math.floor(rnd() * pool.length)]); f[2] = rights(f[0], f[2]);
+    C.load(f.join(' ')); if (C.attacked(C.kings[us], them) || C.attacked(C.kings[them], us) && C.side !== them) return null;
+  }
+  return null;
+}
+/* Does the piece on a reach b? through: count it even past one piece in between. */
+function reach(a, b, through) {
+  const p = C.bd[a] & 7, d = b - a; if (p === 2) return C.N_OFF.includes(d); if (p === 1 || p === 6) return false;
+  for (const o of C.SLIDE[p]) { let q = a + o, n = 0; while (!(q & 0x88)) { if (q === b) return true; if (C.bd[q] && (!through || ++n > 1)) break; q += o; } } return false;
+}
+function without(board, s) { const R = board.split('/'), i = 7 - (s >> 4), row = [...R[i].replace(/\d/g, n => '.'.repeat(+n))]; row[s & 7] = '.'; R[i] = row.join('').replace(/\.+/g, x => x.length); return R.join('/'); }
+function rights(board, c) { const R = board.split('/').map(x => x.replace(/\d/g, n => '.'.repeat(+n))); let o = ''; if (R[7][4] === 'K') o += (c.includes('K') && R[7][7] === 'R' ? 'K' : '') + (c.includes('Q') && R[7][0] === 'R' ? 'Q' : ''); if (R[0][4] === 'k') o += (c.includes('k') && R[0][7] === 'r' ? 'k' : '') + (c.includes('q') && R[0][0] === 'r' ? 'q' : ''); return o || '-'; }
+
+async function deep(ask, opt) {
+  if (!play || play.ply > 150 || rnd() < 0.04) { const end = rnd() < (opt.endings === undefined ? 0.35 : opt.endings); play = end ? { fen: ending(), ply: 90 } : newGame(); }
+  C.load(play.fen); const go = 2 + Math.floor(rnd() * 5);
+  for (let i = 0; i < go; i++) { if (!C.legal().length || C.half >= 40 || C.repeated()) { play = null; return null; } C.make(natural(1, 28)); play.ply++; }
+  if (C.legal().length < 3) { play = null; return null; } play.fen = C.fen(); let base = play.fen;
+  if (C.phase > 8 && rnd() < (opt.sharp === undefined ? 0.5 : opt.sharp)) { base = await sharpen(ask); if (!base) return null; C.load(base); if (C.legal().length < 3) return null; }
+  /* what does the player threaten? Name it first, and mostly spend time on tactics that are wanted. */
+  if (!C.inCheck()) {
+    const f = base.split(' '); f[1] = f[1] === 'w' ? 'b' : 'w'; f[3] = '-'; const flip = f.join(' '), t = await ask(flip, [], 2, 5000); if (!t || !t.length) return null;
+    const real = t[0].s >= 230 && !(t[1] && t[1].s > 150); let keep = 0.12;
+    if (real) { C.load(flip); const ln = uci2line(t.pv.slice(0, 7).join(' ')), R = ln.length ? root.Tactics.rows(root.Tactics.name(ln.slice(0, 7), Math.min(3, ln.length), -1)) : []; keep = R.some(x => (opt.want || []).includes(x)) ? 1 : R.includes(root.Tactics.OTHER) ? 0.1 : 0.45; }
+    if (rnd() > keep) return null;
+  }
+  const here = await ask(base, [], 1, 5000); if (!here || !here.length) return null;
+  if (Math.abs(here[0].s) > 500) { play = null; return null; } if (here[0].s < -110) return null;
+  C.load(base); const look = opt.look || 2, s = C.scoreMoves(look), top = s[0][1], L = s.filter(x => x[1] >= top - 70 && C.uci(x[0]) !== here[0].m).map(x => x[0]);
+  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  for (const slip of L.slice(0, opt.tries || 7)) {
+    C.load(base); C.make(slip); const start = C.fen(); if (C.legal().length < 2) continue;
+    const q = await ask(start, [], 2, 3500); if (!q || q.length < 2 || q[0].s < 170 || q[1].s > 160) continue;      /* a glance, then a proper look */
+    const a = await ask(start, [], 2, 15000); if (!a || a.length < 2 || a[0].s < 200 || a[1].s > 110) continue;
+    const p = await line(ask, start, slip); if (p) { play = null; return p; }
+  }
+  return null;
+}
+/* Sets up a wanted rare tactic on a natural position, checks it, and grows it until it is about as hard as asked. */
+async function compose(ask, want, aim) {
+  if (!play || play.ply > 90 || play.uses > 12) play = newGame(); C.load(play.fen);
+  for (let i = 0; i < 5; i++) { if (!C.legal().length || C.phase < 9) { play = null; return null; } C.make(natural(1, 40)); play.ply++; } play.fen = C.fen(); play.uses = (play.uses || 0) + 1;
+  const fits = p => p && root.Tactics.rows(p.themes).some(t => want.includes(t));
+  for (let i = 0; i < 25; i++) {
+    C.load(play.fen); if (C.inCheck()) return null; const c = root.Compose.compose(want); if (!c) continue;
+    const q = await ask(c.fen, [], 2, 8000); if (!q || !q.length || q[0].s < 200 || (q[1] && q[1].s > 130 && q[0].s < 19990)) continue;
+    let p = await line(ask, c.fen, c.last); if (!fits(p)) continue;
+    if (p.rating < aim - 120) p = await grow(ask, p, fits, aim); if (Math.abs(p.rating - aim) <= 290) { p.set = 1; return p; }
+  }
+  return null;
+}
+/* Pawn endings where the opponent loses only because they must move: blocked pawns, kings close by. */
+function blocked() {
+  for (;;) {
+    const b = new Array(64).fill(''), n = 1 + Math.floor(rnd() * 3), F = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => rnd() - 0.5), f0 = Math.floor(rnd() * 5); let mid = 0;
+    for (let i = 0; i < n; i++) { const f = rnd() < 0.7 ? Math.min(7, f0 + i) : F[i], r = 2 + Math.floor(rnd() * 3); if (b[r * 8 + f] || b[r * 8 + 8 + f]) continue; b[r * 8 + f] = 'P'; b[r * 8 + 8 + f] = 'p'; if (!i) mid = r * 8 + f; }
+    if (rnd() < 0.4) { const f = F[7], r = 1 + Math.floor(rnd() * 4); if (!b[r * 8 + f]) b[r * 8 + f] = 'P'; } if (rnd() < 0.4) { const f = F[6], r = 3 + Math.floor(rnd() * 4); if (!b[r * 8 + f]) b[r * 8 + f] = 'p'; }
+    const near = d => { for (let i = 0; i < 30; i++) { const r = (mid >> 3) + Math.floor(rnd() * (2 * d + 1)) - d, f = (mid & 7) + Math.floor(rnd() * (2 * d + 1)) - d; if (r >= 0 && r < 8 && f >= 0 && f < 8 && !b[r * 8 + f]) return r * 8 + f; } return -1; };
+    const k = near(3); if (k < 0) continue; b[k] = 'K'; const q = near(3); if (q < 0) continue; b[q] = 'k'; if (Math.max(Math.abs((k >> 3) - (q >> 3)), Math.abs((k & 7) - (q & 7))) < 2) continue;
+    let f = ''; for (let r = 7; r >= 0; r--) { let e = 0; for (let i = 0; i < 8; i++) { const x = b[r * 8 + i]; if (!x) e++; else { f += (e || '') + x; e = 0; } } f += (e || '') + (r ? '/' : ''); }
+    C.load(f + (rnd() < 0.5 ? ' w' : ' b') + ' - - 0 45'); if (C.inCheck() || C.attacked(C.kings[C.side ^ 1], C.side) || C.material(C.side) > 1) continue; return C.fen();
+  }
+}
+async function squeeze(ask) {
+  for (let i = 0; i < 60; i++) {
+    C.load(blocked()); const a = C.think(11, { nodes: 25000 }); if (a.score < 150 || a.score > MATEISH || cap(a.move) || promo(a.move) || C.legal().length < 4) continue;
+    if (!root.Tactics.name([a.move], 1, -1).includes('Zugzwang')) continue; const fen = C.fen(), q = await ask(fen, [], 2, 12000); if (!q || q.length < 2 || q[0].s < 200 || q[1].s > 130) continue;
+    const p = await line(ask, fen, 0); if (p && p.themes.includes('Zugzwang')) { p.set = 1; return p; }
+  }
+  return null;
+}
+async function grow(ask, p, fits, aim) {
+  let best = p, fen = p.fen, rating = p.rating; const mv = p.line.split(' '), tail = p.after ? p.after.split(' ') : [], busy = new Set();
+  for (const u of mv.concat(tail.slice(0, 4))) { const a = C.sqFrom(u.slice(0, 2)), b = C.sqFrom(u.slice(2, 4)); busy.add(a); busy.add(b); const d = [b - a, 0]; for (const o of C.K_OFF) { let q = a + o; const way = []; while (!(q & 0x88)) { if (q === b) { way.forEach(x => busy.add(x)); break; } way.push(q); q += o; } } }
+  for (let i = 0; i < 110 && rating < aim - 60; i++) {
+    const f = root.Compose.vary(fen, busy); if (!f) continue; C.load(f); const ln = uci2line(p.line + (p.after ? ' ' + p.after : '')); if (ln.length < mv.length) continue;
+    const own = ln.slice(0, mv.length), rl = own.length === 1 && !/^Mate in/.test(p.themes[0]) ? ln.length >= 3 ? ln.slice(0, 3) : carryOn(own) : own, r = rate(features(rl, -1, rl !== own));
+    if (r < rating + 15) continue; const a = await ask(f, [], 2, 8000); if (!a || !a.length || a[0].m !== mv[0] || a[0].s < 200 || (a[1] && a[1].s > 130 && a[0].s < 19990)) continue;
+    fen = f; rating = r;
+  }
+  if (fen === p.fen) return p; C.load(fen); const L = uci2line(p.line + (p.after ? ' ' + p.after : '')), n = await line(ask, fen, root.Compose.last()(L)); if (fits(n)) best = n; return best;
+}
+async function line(ask, start, slip) {
+  const mv = []; let mated = false, tail = [];
+  for (let k = 0; k < 7; k++) {
+    const a = await ask(start, mv, 2, 70000); if (!a || !a.length) break; const best = a[0], second = a[1];
+    const last = best.s === 19999, sole = !second || last || (second.s < 130 && chance(best.s) - chance(second.s) > 0.45); if (best.s < 200 || !sole) break;
+    mv.push(best.m); tail = a.pv.slice(1); if (last) { mated = true; break; }
+    const b = await ask(start, mv, 1, 30000); if (!b || !b.length) break; mv.push(b[0].m);
+  }
+  if (mv.length % 2 === 0) mv.pop(); if (!mv.length) return null;
+  C.load(start); const ln = uci2line(mv.join(' ')); if (ln.length !== mv.length) return null;
+  if (!mated && (C.material(C.side) > 1 || (ln.length === 1 && cap(slip) && to(slip) === to(ln[0])))) return null;
+  let after = []; if (!mated) { after = paid(ln, tail); if (!after) return null; }
+  C.load(start); const p = pack({ line: ln, mated }, slip, after); p.last = slip ? C.uci(slip) : ''; return p;
+}
+/* Follows the expected line until the gain shows on the board. */
+function paid(ln, tail) {
+  const us = C.side, start = C.material(us), all = ln.concat(), extra = []; let made = 0, ok = -1; for (const m of ln) { C.make(m); made++; }
+  const good = () => C.material(us) - start >= 2; if (good() && !(C.legal().some(m => cap(m) && C.see(m) > 0))) ok = 0;
+  for (const u of tail) { if (ok >= 0) break; const m = C.fromUci(u); if (!m) break; C.make(m); made++; extra.push(m); if (!C.legal().length && C.inCheck()) { ok = extra.length; break; } if (extra.length % 2 === 0 && good() && !(C.legal().some(m => cap(m) && C.see(m) > 0))) ok = extra.length; }
+  while (made--) C.unmake(); return ok < 0 ? null : extra.slice(0, ok);
+}
+
+root.Maker = { step, deep, compose, squeeze, features, rate, NAMES, wc, uci2line, line2uci, judge, follow, reset() { game = null; } };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -126,10 +126,12 @@ h1{font-size:19px;font-weight:700;line-height:1.1;padding-bottom:4px}
 #chart text{fill:var(--ondim);font-size:13px;font-family:inherit}
 h3{font-size:19px;margin:0 0 10px;font-weight:700}
 #tac{display:grid;gap:9px}
-#tac div{display:grid;grid-template-columns:132px 1fr 72px;gap:10px;align-items:center;font-size:16px;line-height:1.15}
+#tacsay,#unmet{color:var(--ondim);font-size:15px;padding-bottom:12px}#unmet{padding:12px 0 0}
+#tac b{text-align:right;color:var(--sun);font-variant-numeric:tabular-nums}
+#tac div{display:grid;grid-template-columns:122px minmax(0,1fr) 74px 32px;gap:8px;align-items:center;font-size:16px;line-height:1.15}
 #tac u{display:block;height:12px;border-radius:6px;background:#ffffff24;text-decoration:none;overflow:hidden}
 #tac u i{display:block;height:100%;background:var(--sun);border-radius:6px}
-#tac span{text-align:right;color:var(--ondim);font-variant-numeric:tabular-nums}
+#tac span{white-space:nowrap;text-align:right;color:var(--ondim);font-variant-numeric:tabular-nums}
 #hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 #hist button{min-height:48px;border-radius:10px;background:#ffffff1c;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.1}
 #hist button small{display:block;font-size:13px;color:var(--ondim)}
@@ -140,7 +142,7 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 <section id="prog"><div class="wrap">
   <div><h2>Your progress</h2><div id="nums"></div></div>
   <div><h3 id="chartsay">Your level, puzzle by puzzle</h3><svg id="chart" role="img" aria-label="Line chart of your level after each puzzle"></svg></div>
-  <div id="tacbox"><h3>Solved first try, by tactic</h3><div id="tac"></div></div>
+  <div id="tacbox"><h3>Your tactics, weakest first</h3><p id="tacsay">The more often you miss a tactic, the more often it comes up. The last column is its share of your next puzzles.</p><div id="tac"></div><p id="unmet"></p></div>
   <div id="histbox"><h3>Past puzzles</h3><div id="hist"></div><div class="row"><button class="btn" id="more" hidden>Show older</button><button class="btn" id="again" hidden></button></div></div>
 </div></section>
 
@@ -158,9 +160,10 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 <section id="how"><div class="wrap">
   <h2>How it works</h2>
   <dl>
-    <div><dt>Where puzzles come from</dt><dd>Your phone plays quick games against itself. When one side slips and the other gets a single best winning move, that position becomes a puzzle. There is no stored set, and a puzzle you have finished is never dealt again as new.</dd></div>
+    <div><dt>Where puzzles come from</dt><dd>Your phone plays quick games against itself. When one side slips and the other gets a single best winning move, that position becomes a puzzle. Rare tactics, like a double check or an interference, almost never turn up that way, so for those the app arranges a few pieces on a realistic position until the tactic works. There is no stored set, and a puzzle you have finished is never dealt again as new.</dd></div>
     <div><dt>Who checks them</dt><dd id="sf">Loading Stockfish, the second checker…</dd></div>
     <div><dt>How your level moves</dt><dd>Solve one first try and it goes up, miss and it goes down. A hint counts as half. Early puzzles move it a lot, later ones a little. If you find another move that clearly wins, it isn’t counted against you.</dd></div>
+    <div><dt>Which tactic comes next</dt><dd>Each tactic’s share of your puzzles follows your miss rate on it: miss it twice as often and it comes up twice as often. Every puzzle you have played counts the same, and a hint counts as half a miss. Until you have met a tactic a few times, its rate leans toward your overall one. One puzzle in ten has no named tactic, so you can’t always expect a trick. Shares are balanced over your last 60 puzzles. Rare tactics can lag behind their share, because the phone has to find one first.</dd></div>
     <div><dt>How good the difficulty guess is</dt><dd id="acc"></dd></div>
     <div><dt>Where it runs thin</dt><dd>Most puzzles land between 700 and 2000. Outside that range they are rarer, so you may wait longer or get one a bit off your level. The scale follows Lichess puzzle ratings, which usually sit above over-the-board ratings.</dd></div>
   </dl>
@@ -170,6 +173,7 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 </div></section>
 
 <script src="engine.js"></script>
+<script src="tactics.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), C = window.Chess;
@@ -179,11 +183,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- what is remembered ----------
    log: every event ever, never trimmed. {t, d, lv} sets a level; {t, d, f, l, s, a, p, k, h, m} is a finished puzzle:
-   position, opponent's last move, solution, what follows, difficulty, result (1, .5 or 0), tactic names, seconds. */
+   position, opponent's last move, solution, what follows, difficulty, result (1, .5 or 0), tactic names, seconds.
+   Since version 2 also: v, c (the tactic it was chosen for) and g ('mate' when the player was asked for a checkmate).
+   names: better tactic names for version 1 puzzles, worked out again from their moves; the log itself is left as it was. */
 const dev = store.get('dev') || Math.random().toString(36).slice(2, 8); store.set('dev', dev);
 let log = store.get('log') || [], prefs = store.get('prefs') || { aim: 'even', reset: 0 }, pool = store.get('pool') || [], levels = [], me = { r: 1150, rd: 300 };
 const keyOf = f => f.split(' ').slice(0, 3).join(' ');
 const seen = new Set(), games = () => log.filter(e => e.f);
+let names = store.get('names') || {}, plan = null; const tagsOf = e => e.v ? e.h || [] : names[e.t] || e.h || [];
+const replan = () => plan = Tactics.shares(games().map(e => ({ r: Tactics.rows(tagsOf(e)), k: e.k })));
+/* old puzzles get their tactics named again, once */
+function rename() { const L = [...games().filter(e => !e.v && !names[e.t]), ...pool.filter(p => !p.v).map(p => ({ t: 'p' + p.fen, f: p.fen, s: p.line, a: p.after }))]; if (L.length && judge) judge.postMessage({ rename: L.map(e => ({ t: e.t, f: e.f, s: e.s, a: e.a })) }); }
+function renamed(list) { for (const [t, h] of list) { if (!h) continue; if (typeof t === 'string') { const p = pool.find(p => 'p' + p.fen === t); if (p) { p.themes = h; p.v = 2; } } else names[t] = h; } store.set('names', names); store.set('pool', pool); replan(); drawProgress(); }
 
 /* ---------- the level: Glicko ratings, with each puzzle's rating treated as uncertain ---------- */
 const Q = Math.LN10 / 400, PUZZLE_RD = 300;
@@ -198,7 +209,7 @@ function replay() {
     if (e.lv) me = { r: e.lv, rd: 300 }; else { me = rateMe(me.r, me.rd, e.p, e.k); levels.push(Math.round(me.r)); seen.add(keyOf(e.f)); }
   }
 }
-function add(e) { e.t = Date.now(); while (log.some(x => x.t === e.t)) e.t++; e.d = dev; log.push(e); const before = Math.round(me.r); replay(); keep(); drawLevel(); drawProgress(); feed(); return Math.round(me.r) - before; }
+function add(e) { e.t = Date.now(); while (log.some(x => x.t === e.t)) e.t++; e.d = dev; log.push(e); const before = Math.round(me.r); replay(); replan(); keep(); drawLevel(); drawProgress(); feed(); return Math.round(me.r) - before; }
 const AIM = { easy: [.8, 'Aims for you to solve about 8 in 10.'], even: [.65, 'Aims for you to solve about 2 in 3.'], hard: [.5, 'Aims for you to solve about half.'] };
 const target = () => { const p = AIM[prefs.aim][0]; return Math.max(650, Math.min(2300, me.r - 400 * Math.log10(p / (1 - p)))); };
 
@@ -224,7 +235,7 @@ async function link() {
   const have = new Set(log.map(e => e.t)); let n = 0;
   for (const d of docs) { const v = d.data(); if (d.id === 'prefs') { if ((v.reset || 0) > (prefs.reset || 0)) prefs.reset = v.reset; if (!log.length && AIM[v.aim]) prefs.aim = v.aim; } else for (const e of v.e || []) if (!have.has(e.t)) { have.add(e.t); log.push({ ...e }); n++; } }
   log = log.filter(e => e.t > (prefs.reset || 0)).sort((a, b) => a.t - b.t);
-  cloud = { doc: x => col.doc(x), col, ok: true }; replay(); keep(); drawAll();
+  cloud = { doc: x => col.doc(x), col, ok: true }; replay(); replan(); rename(); keep(); drawAll();
   if (n && !$('pick').hidden && log.length) begin();
   if (!log.length && $('pick').hidden) chooser();
 }
@@ -233,8 +244,8 @@ function saySave() { $('save').textContent = cloud && cloud.ok ? 'Your progress 
 /* ---------- puzzle makers in the background ---------- */
 const makers = []; let judge = null, making = false, wanted = 0, judged = {};
 async function spawn(on) {
-  const listen = (w, bad) => { w.onmessage = e => { const d = e.data; if (d.puzzle) got(d.puzzle); if (d.verdict && judged[d.verdict.id]) judged[d.verdict.id](d.verdict.good); }; w.onerror = e => { e.preventDefault && e.preventDefault(); bad(); }; return w; };
-  const viaText = async () => { try { const t = await Promise.all(['engine.js', 'openings.js', 'model.js', 'maker.js', 'worker.js'].map(f => fetch(f).then(r => r.text()))); const w = listen(new Worker(URL.createObjectURL(new Blob([t.join('\n;\n')], { type: 'text/javascript' }))), () => trouble()); on(w); } catch (e) { trouble(); } };
+  const listen = (w, bad) => { w.onmessage = e => { const d = e.data; if (d.puzzle) got(d.puzzle); if (d.named) renamed(d.named); if (d.verdict && judged[d.verdict.id]) judged[d.verdict.id](d.verdict.good); }; w.onerror = e => { e.preventDefault && e.preventDefault(); bad(); }; return w; };
+  const viaText = async () => { try { const t = await Promise.all(['engine.js', 'openings.js', 'model.js', 'tactics.js', 'compose.js', 'maker.js', 'worker.js'].map(f => fetch(f).then(r => r.text()))); const w = listen(new Worker(URL.createObjectURL(new Blob([t.join('\n;\n')], { type: 'text/javascript' }))), () => trouble()); on(w); } catch (e) { trouble(); } };
   try { let fell = false; const w = listen(new Worker('worker.js'), () => { if (!fell) { fell = true; w.terminate(); viaText(); } }); on(w); } catch (e) { viaText(); }
 }
 function trouble() { if (!cur && !pool.length) say('Puzzles can\u2019t start here', 'This browser stopped the background puzzle maker. Try opening the page in Safari.'); }
@@ -258,7 +269,7 @@ function sfLine(l) {
 function sfNext() { if (SF.cur || SF.state !== 'on' || !SF.jobs.length) return; const j = SF.cur = SF.jobs.shift(); SF.w.postMessage('setoption name MultiPV value ' + j.n); SF.w.postMessage('position fen ' + j.fen + (j.moves.length ? ' moves ' + j.moves.join(' ') : '')); SF.w.postMessage('go nodes ' + j.nodes); }
 const sfAsk = (fen, moves, n, nodes, first) => new Promise(done => { if (SF.state === 'off') return done(null); const j = { fen, moves, n, nodes, pv: [], done }; first ? SF.jobs.unshift(j) : SF.jobs.push(j); sfNext(); });
 async function approve(p) { /* every move of the solution must be best, must win, and must be the only winner (checkmates may have rivals) */
-  const L = p.line.split(' '), mates = /^Mate/.test(p.themes[0]);
+  const L = p.line.split(' '), mates = /^Mate in/.test(p.themes[0]);
   for (let i = 0; i < L.length; i += 2) {
     const r = await sfAsk(p.fen, L.slice(0, i), 3, 120000); if (!r) return true; const me = r.find(x => x.m === L[i]), rival = r.find(x => x.m !== L[i]);
     if (!me || chance(r[0].s) - chance(me.s) > .1 || me.s < 150) return false;
@@ -268,28 +279,33 @@ async function approve(p) { /* every move of the solution must be best, must win
 }
 function saySF() { $('sf').textContent = SF.state === 'on' ? 'Before you see a puzzle, Stockfish 19, a leading free chess engine, checks it on your phone. Puzzles with a wrong or shared solution are thrown out. It also rules on any unexpected move you try.' : SF.state === 'off' ? 'Stockfish, the second checker, could not load here. Puzzles are checked only by the app\u2019s own simpler engine, so now and then another good move may be marked wrong.' : 'Loading Stockfish, the second checker\u2026'; }
 
-const near = (d) => { const t = target(); return pool.filter(p => Math.abs(p.rating - t) <= d).length; };
+/* Keep making puzzles until every tactic has a couple ready near the player's level, then rest.
+   Also rests three minutes after the last move, so a phone left open doesn't burn its battery. */
+const BAND = 150, KEEP = 300; let touched = performance.now();
+const near = () => { const t = target(); return pool.filter(p => Math.abs(p.rating - t) <= BAND); };
 function feed() {
-  const need = !document.hidden && near(130) < 5; const aim = Math.round(target());
-  for (const w of makers) w && w.postMessage({ on: need, aim }); making = need;
+  const N = near(), have = {}; for (const p of N) for (const t of Tactics.rows(p.themes)) have[t] = (have[t] || 0) + 1;
+  const want = Tactics.ROWS.filter(t => !(have[t] > 1)), awake = performance.now() - touched < 180000, need = !document.hidden && (N.length < 5 || (awake && (N.length < 30 || (want.length && N.length < 120))));
+  for (const w of makers) w && w.postMessage({ on: !!need, aim: Math.round(target()), want, low: N.length < 6 }); making = need;
 }
 async function got(p) {
-  if (!await approve(p)) return;
+  if (!await approve(p)) return; p.v = 2;
   const k = keyOf(p.fen); if (seen.has(k) || pool.some(q => keyOf(q.fen) === k)) return;
-  pool.push(p); if (pool.length > 80) { const t = target(); pool.sort((a, b) => Math.abs(a.rating - t) - Math.abs(b.rating - t)); pool.length = 80; }
-  store.set('pool', pool); feed(); if (wanted) serve();
+  pool.push(p); if (pool.length > KEEP) trim(); store.set('pool', pool); feed(); if (wanted) serve();
+}
+function trim() { /* full: drop the one furthest from the level, sparing tactics that are scarce */
+  const t = target(), have = {}; for (const p of pool) for (const x of Tactics.rows(p.themes)) have[x] = (have[x] || 0) + 1; let b = 0, bd = -1;
+  pool.forEach((p, i) => { const d = Math.abs(p.rating - t) + 40 * Math.min(12, Math.min(...Tactics.rows(p.themes).map(x => have[x]))); if (d > bd) { bd = d; b = i; } }); pool.splice(b, 1);
 }
 function serve() {
   if (!wanted) return; const t = target(); pool = pool.filter(p => !seen.has(keyOf(p.fen)));
-  const prev = cur && cur.p.themes[0]; let b = null, bd = 1e9;
-  for (const p of pool) { const d = Math.abs(p.rating - t) + Math.random() * 50 + (prev && p.themes[0] === prev ? 60 : 0); if (d < bd) { bd = d; b = p; } }
-  const been = performance.now() - wanted, off = b ? Math.abs(b.rating - t) : 1e9;
-  if (b && (off <= 130 || (been > 5000 && off <= 300) || been > 14000)) { wanted = 0; pool.splice(pool.indexOf(b), 1); store.set('pool', pool); feed(); start(b, true); return; }
-  if (been > 400) { phase = 'idle'; say('Making a puzzle for you', b ? 'Looking for one closer to your level\u2026' : 'Playing games until a tactic appears\u2026'); }
+  const led = games().filter(e => e.c).slice(-60).map(e => e.c), been = performance.now() - wanted, c = Tactics.choose(pool, t, BAND, plan, led, cur && cur.lead) || (been > 14000 && Tactics.choose(pool, t, 3000, plan, led));
+  if (c) { wanted = 0; pool.splice(pool.indexOf(c.p), 1); store.set('pool', pool); feed(); start(c.p, true, c.lead); return; }
+  if (been > 400) { phase = 'idle'; say('Making a puzzle for you', pool.length ? 'Looking for one closer to your level\u2026' : 'Playing games until a tactic appears\u2026'); }
 }
-function ask() { wanted = performance.now(); serve(); if (wanted) { feed(); } }
-setInterval(() => { if (wanted) serve(); }, 500);
-document.addEventListener('visibilitychange', feed);
+function ask() { touched = wanted = performance.now(); serve(); if (wanted) { feed(); } }
+setInterval(() => { if (wanted) serve(); }, 500); setInterval(feed, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) touched = performance.now(); feed(); });
 
 /* ---------- the board ---------- */
 const B = $('board'), sqs = {}, at = {}; let flip = false, sel = null, dots = [], phase = 'idle', cur = null;
@@ -344,15 +360,16 @@ const say = (b, s, c) => { $('big').textContent = b; $('sub').textContent = s ||
 const NAME = () => C.side ? 'Black' : 'White';
 let run = 0;
 function controls(done) { $('solving').hidden = done; $('solved').hidden = !done; $('ctl').hidden = false; $('aim').hidden = false; $('pick').hidden = true; }
-async function start(p, rated) {
-  const my = ++run; cur = { p, rated, i: 0, failed: false, hinted: false, t0: 0, line: p.line.split(' '), all: (p.line + (p.after ? ' ' + p.after : '')).split(' '), at: 0 };
+async function start(p, rated, lead) {
+  const my = ++run; cur = { p, rated, lead, i: 0, failed: false, hinted: false, t0: 0, line: p.line.split(' '), all: (p.line + (p.after ? ' ' + p.after : '')).split(' '), at: 0 };
   C.load(p.fen); phase = 'intro'; B.classList.remove('idle'); orient(C.side === 1); pick(null); mark('hint', []); markMove(''); setup(); controls(false); $('why').hidden = true; $('hint').disabled = false;
   const you = NAME(), opp = C.side ? 'White' : 'Black'; say(`${you} to move`, 'Find the best move.');
   if (p.last) { const a = C.sqFrom(p.last.slice(0, 2)), b = C.sqFrom(p.last.slice(2, 4)), el = at[b]; el.classList.add('up'); place(el, a); void el.getBoundingClientRect(); say(`${opp} moves\u2026`, 'Watch, then answer.'); await wait(550); if (my !== run) return; el.classList.remove('up'); place(el, b); markMove(p.last); await wait(230); if (my !== run) return; }
-  say(`${you} to move`, rated ? 'Find the best move.' : 'Replay: your level won\u2019t change.'); phase = 'solve'; cur.t0 = Date.now(); label();
+  say(`${you} to move`, rated ? p.goal === 'mate' ? 'Find the forced checkmate.' : 'Find the best move.' : 'Replay: your level won\u2019t change.'); phase = 'solve'; cur.t0 = Date.now(); label();
 }
 const isMate = () => !C.legal().length && C.inCheck();
 async function play(m) {
+  touched = performance.now();
   const my = run, u = C.uci(m), want = cur.line[cur.i], fen = C.fen(); mark('hint', []);
   C.make(m); const mate = isMate();
   if (u === want || mate) {
@@ -378,7 +395,7 @@ const signed = d => d > 0 ? '+' + d : d < 0 ? '\u2212' + -d : '0';
 function settle(k) { /* records the result once */
   if (cur.failed || cur.done || !cur.rated) { if (!k) cur.failed = true; return ''; }
   if (k) cur.done = true; else cur.failed = true; const p = cur.p;
-  return cur.delta = signed(add({ f: p.fen, l: p.last, s: p.line, a: p.after, p: p.rating, k, h: p.themes, m: Math.round((Date.now() - cur.t0) / 1000) }));
+  return cur.delta = signed(add({ f: p.fen, l: p.last, s: p.line, a: p.after, p: p.rating, k, h: p.themes, m: Math.round((Date.now() - cur.t0) / 1000), v: 2, c: cur.lead, ...(p.goal ? { g: p.goal } : {}) }));
 }
 function finish() {
   const again = cur.failed; phase = 'done'; label(); if (!again) settle(cur.hinted ? .5 : 1);
@@ -386,10 +403,11 @@ function finish() {
   explain();
 }
 function sanLine(moves) { C.load(cur.p.fen); let o = []; for (const u of moves) { const m = C.fromUci(u); if (!m) break; o.push(C.san(m)); C.make(m); } return o.join(' '); }
+const half = x => Number.isInteger(x) ? x : x.toFixed(1);
 function explain() {
   const p = cur.p, full = sanLine(cur.all), mate = isMate(), us = p.fen.split(' ')[1] === 'b' ? 1 : 0, end = C.material(us); C.load(p.fen); const gain = end - C.material(us);
-  const names = p.themes.filter(t => t !== 'Endgame'), w = $('why'); w.hidden = false;
-  w.innerHTML = `<b>${esc(full)}</b><br>${names.length ? esc(names.join(', ')) + '. ' : ''}${mate ? '' : gain > 0 ? `Wins ${gain} point${gain > 1 ? 's' : ''} of material. ` : ''}Rated about ${esc(p.rating)}.`;
+  const tags = p.themes.filter(t => t !== 'Endgame'), w = $('why'), L = cur.rated && cur.lead && cur.lead !== Tactics.OTHER && plan[cur.lead]; w.hidden = false;
+  w.innerHTML = `<b>${esc(full)}</b><br>${tags.length ? esc(tags.join(', ')) + '. ' : ''}${mate ? '' : gain > 0 ? `Wins ${gain} point${gain > 1 ? 's' : ''} of material. ` : ''}Rated about ${esc(p.rating)}.${L && L.n > 1 ? `<br>Picked to practice: ${esc(cur.lead)}. You\u2019ve missed ${half(L.miss)} of ${L.n}.` : ''}`;
   controls(true); cur.at = Math.min(cur.i, cur.all.length); jump(cur.at, true); $('next').textContent = queue.length ? 'Next missed puzzle' : 'Next puzzle';
 }
 function jump(n, still) { /* steps through the finished line */
@@ -406,7 +424,7 @@ $('show').onclick = async () => {
 const needsTip = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
 let queue = [];
 $('next').onclick = () => { if (queue.length) start(asPuzzle(queue.shift()), false); else ask(); };
-const asPuzzle = e => ({ fen: e.f, last: e.l, line: e.s, after: e.a, rating: e.p, themes: e.h || [] });
+const asPuzzle = e => ({ fen: e.f, last: e.l, line: e.s, after: e.a, rating: e.p, themes: tagsOf(e), goal: e.g });
 
 /* ---------- progress ---------- */
 let shown = 24;
@@ -416,8 +434,9 @@ function drawProgress() {
   const N = n ? [[n, n === 1 ? 'puzzle' : 'puzzles'], [Math.round(first / n * 100) + '%', 'solved first try'], [run, 'in a row now'], [best, 'best run']] : [[0, 'puzzles so far']];
   $('nums').innerHTML = N.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   $('tacbox').hidden = $('histbox').hidden = !n; $('chartsay').textContent = n ? 'Your level, puzzle by puzzle' : 'Your level chart starts with your first puzzle';
-  const T = {}; for (const e of G) for (const t of e.h && e.h.length ? e.h : ['Other']) { T[t] = T[t] || [0, 0]; T[t][1]++; if (e.k === 1) T[t][0]++; }
-  $('tac').innerHTML = Object.entries(T).sort((a, b) => b[1][1] - a[1][1]).map(([t, [a, b]]) => `<div>${esc(t)}<u><i style="width:${a / b * 100}%"></i></u><span>${a} of ${b}</span></div>`).join('');
+  const met = Object.entries(plan).filter(([, x]) => x.n).sort((a, b) => b[1].share - a[1].share), other = met.findIndex(x => x[0] === Tactics.OTHER); if (other >= 0) met.push(met.splice(other, 1)[0]);
+  $('tac').innerHTML = met.map(([t, x]) => `<div>${esc(t)}<u><i style="width:${(1 - x.miss / x.n) * 100}%"></i></u><span>${half(x.n - x.miss)} of ${x.n}</span><b>${(x.share * 100).toFixed(0)}%</b></div>`).join('');
+  const not = Tactics.ROWS.filter(t => !plan[t].n); $('unmet').hidden = !not.length; $('unmet').textContent = 'Not met yet: ' + not.join(', ') + '. Each starts at your average miss rate.';
   const R = G.map((e, i) => [e, i]).reverse(); $('hist').innerHTML = R.slice(0, shown).map(([e, i]) => `<button data-g="${i}" class="${e.k ? '' : 'miss'}">${+e.p}<small>${e.k === 1 ? 'solved' : e.k ? 'hint' : 'missed'}</small></button>`).join('');
   $('more').hidden = n <= shown; const miss = G.filter(e => !e.k).length; $('again').hidden = !miss; $('again').textContent = `Retry ${miss} missed`; drawChart();
 }
@@ -443,9 +462,10 @@ $('wipe2').onclick = async () => { asking(false); prefs.reset = Date.now(); log 
 function begin() { $('pick').hidden = $('tip').hidden = true; controls(false); ask(); }
 
 $('acc').textContent = 'The app measures 45 things about each puzzle. They were fitted to 41,500 puzzles rated by real Lichess players, then tested on 5,000 others: half the guesses landed within 203 points, and the average miss was 241. New puzzles haven\u2019t been tried by people, so expect the odd surprise.';
-log = log.filter(e => e.t > (prefs.reset || 0)); replay(); chooser(); drawAll();
-for (let i = 0; i < Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 4) - 1)); i++) { makers.push(null); spawn(w => { makers[i] = w; feed(); }); }
-spawn(w => { judge = w; });
+log = log.filter(e => e.t > (prefs.reset || 0)); replay(); replan(); chooser(); drawAll();
+const TWO = (navigator.hardwareConcurrency || 4) > 2 ? 2 : 1; /* one plain puzzle maker, and one that searches deep with its own Stockfish */
+for (let i = 0; i < TWO; i++) { makers.push(null); spawn(w => { makers[i] = w; if (i === TWO - 1) w.postMessage({ deep: document.baseURI, part: 1 / (3 - TWO) }); feed(); }); }
+spawn(w => { judge = w; rename(); });
 sfStart(); saySF();
 if (log.length) begin();
 link();

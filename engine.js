@@ -275,6 +275,8 @@ function think(depth, opt) {
   }
   res.nodes = nodes; return res;
 }
+/* The line the last search expects, starting with its best move and read on from its table: up to n moves. */
+function expected(first, n) { const r = []; let m = first; while (m && r.length < n) { make(m); r.push(m); const e = h1 & TM; m = tfl[e] && tk1[e] === h1 && tk2[e] === h2 && tmv[e] ? legal().find(x => x === tmv[e]) : 0; } for (let i = 0; i < r.length; i++) unmake(); return r; }
 /* Scores every legal move at a small depth. Best first. */
 function scoreMoves(depth) { nodes = 0; limit = Infinity; stopped = false; const r = []; for (const m of legal()) { make(m); const v = -search(depth - 1, -Infinity, Infinity, 1, true); unmake(); r.push([m, v]); } return r.sort((a, b) => b[1] - a[1]); }
 
@@ -289,7 +291,7 @@ function san(m) {
 const PTS = [0, 1, 3, 3, 5, 9, 0];
 function material(c) { let v = 0; for (let s = 0; s < 120; s++) if (!(s & 0x88) && bd[s]) v += bd[s] >> 3 === c ? PTS[bd[s] & 7] : -PTS[bd[s] & 7]; return v; }
 
-root.Chess = { VAL, PTS, MATE, MATEISH, bd, load, fen, legal, make, unmake, uci, fromUci, san, see, attacked, inCheck, pass: nullMove, unpass: unNull, evaluate, think, scoreMoves, clearTT, material, sqName, sqFrom, leastAttacker, SLIDE, N_OFF, K_OFF,
+root.Chess = { suits: (p, s) => p >> 3 ? -MG[p * 128 + s] : MG[p * 128 + s], VAL, PTS, MATE, MATEISH, bd, load, fen, legal, make, unmake, uci, fromUci, san, see, attacked, inCheck, pass: nullMove, unpass: unNull, evaluate, think, expected, scoreMoves, clearTT, material, sqName, sqFrom, leastAttacker, SLIDE, N_OFF, K_OFF,
   get side() { return side; }, get kings() { return king; }, get phase() { return ph; }, get nodes() { return nodes; }, get hash() { return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); }, get half() { return half; }, get ply() { return sp; }, repeated,
   perft(d) { if (!d) return 1; let n = 0; for (const m of legal()) { make(m); n += this.perft(d - 1); unmake(); } return n; } };
 })(typeof self !== 'undefined' ? self : globalThis);

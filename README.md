@@ -7,11 +7,13 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 
 - `index.html`: the screen, the player's level, saving, and the Stockfish referee
 - `engine.js`: chess rules and search
-- `maker.js`: finds puzzles in self-played games, measures and names them
+- `maker.js`: finds puzzles in self-played games, made-up endgames and sharpened attacks, and measures them
+- `tactics.js`: names the tactics, and sets how often each comes up from the player's miss rates
+- `compose.js`: sets up rare tactics (double check, interference and so on) on natural positions
 - `model.js`: difficulty model fitted to 41,523 Lichess puzzles
 - `openings.js`: common openings, used as starting points
 - `worker.js`: runs the puzzle maker in the background
-- `sw.js`: keeps the app on the device for offline play. Raise `chess-1` in it with every release, or phones keep the old files.
+- `sw.js`: keeps the app on the device for offline play. Raise the number in `chess-2` with every release, or phones keep the old files.
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 
 Difficulty data and openings come from the [Lichess open database](https://database.lichess.org) (CC0).
