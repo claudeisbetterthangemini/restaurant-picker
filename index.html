@@ -37,6 +37,9 @@ button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
 main{padding-top:env(safe-area-inset-top);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<!-- Counts visits: country, device and browser. No cookies, no progress, and not which opening is on screen. Needs a connection; the app works the same without it. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; va('beforeSend', e => ({ ...e, url: e.url.split('#')[0] }));</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>

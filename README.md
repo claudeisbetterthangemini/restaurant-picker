@@ -13,6 +13,8 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 - `font.woff2`: Schibsted Grotesk, SIL Open Font License, see `font-license.txt`
 
+Visit counts: the page loads Vercel Web Analytics, which is switched on for this Vercel project. It counts visits by country, device and browser, without cookies. It is not sent any progress, games or the opening on screen, and it records nothing while a phone is offline.
+
 What counts as a book move: it is taught in a lesson, or it has a sound opening name, or it was played at least 50 times and in at least 1% of games from that position (or at least 300 times) in 1,063,036 games between players rated 2400 or higher. Named moves that masters rarely play and Stockfish rates 0.6 pawns or more below the best move are flagged instead.
 
 Opening names: [Lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0). Move counts: games from [ChessData](https://github.com/rozim/ChessData).
