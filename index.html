@@ -12,9 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-512.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
 <style>
+@font-face{font-family:Gabarito;src:url(font.woff2) format('woff2');font-weight:400 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#f8dde1,#2a0816);--ink:light-dark(#3b0b1f,#fde9ed);--dim:light-dark(#7c3a50,#d8a3b2);--soft:light-dark(#efc2cb,#4a1429);--deep:light-dark(#5b1330,#3c0c20);--on:#fde9ed;--ondim:#e2a9b9;--sun:#ffd034;--sunink:#3b0b1f;--pick:light-dark(#5b1330,#fde9ed);--pickink:light-dark(#fde9ed,#3b0b1f);--ok:light-dark(#0b6e65,#62d6c5);--lt:light-dark(#fdf3f1,#ecd0d3);--dk:light-dark(#c76580,#9a4460)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -28,9 +27,6 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<!-- Counts visits: page, country, device and browser. No cookies, no progress or puzzle data. Needs a connection; the app works the same without it. -->
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
@@ -160,6 +156,7 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 #how p{max-width:66ch}
 #how dl{margin:0;display:grid;gap:14px}
 #how dt{font-weight:700;font-size:19px}#how dd{margin:2px 0 0;max-width:66ch}
+#tally{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}#how dd#tally{margin-top:10px}#tally .btn{flex:none}
 #reset{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #reset .btn{flex:none}
 #save,#cred,#ver{color:var(--dim);font-size:15px}#verbox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}#verbox .btn{flex:none}#how a{color:inherit}
@@ -174,15 +171,17 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
     <div><dt>Which tactic comes next</dt><dd>Each tactic’s share of your puzzles follows your miss rate on it: miss it twice as often and it comes up twice as often. Every puzzle you have played counts the same, and a hint counts as half a miss. Until you have met a tactic a few times, its rate leans toward your overall one. One pick in ten is for a puzzle with no named tactic, and some endgame puzzles have none either, so you can’t always expect a trick. Shares are balanced over your last 60 puzzles. A tactic comes up less than its share when every puzzle the phone has for it is well above your level, or when it has yet to make one.</dd></div>
     <div><dt>How good the difficulty guess is</dt><dd id="acc"></dd></div>
     <div><dt>Where it runs thin</dt><dd>Below a level of about 900, some tactics, such as attraction and interference, are almost never that easy, so they join in as you climb, and the others can run a little harder than you asked for. Above about 2100, puzzles take longer to make, so you may wait or get one a bit off your level. The scale follows Lichess puzzle ratings, which usually sit above over-the-board ratings.</dd></div>
+    <div><dt>What gets counted</dt><dd>Each time you open this app with a connection, it adds one to a tally, so its maker can see whether it’s used and worth improving. The tally keeps only the time. It holds nothing about you, your device, where you are or what you do here, and there are no cookies. Vercel hosts the app and keeps the tally. Like any web host, it has to see your internet address and browser type to send you the app, and its delivery log holds them for a while. They never go into the tally.</dd><dd id="tally"><button class="btn" id="count" hidden></button><span id="countsay" role="status"></span></dd></div>
   </dl>
   <div id="reset"><button class="btn" id="relevel">Change my level</button><button class="btn" id="wipe">Erase my progress</button><button class="btn go" id="wipe2" hidden>Yes, erase everything</button><button class="btn" id="wipe3" hidden>Keep it</button></div>
   <p id="save"></p>
   <div id="verbox"><p id="ver"></p><button class="btn" id="look" hidden>Check for a new version</button></div>
-  <p id="cred">Checker: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> by Chess.com and the Stockfish authors, under the <a href="stockfish-license.txt">GPL v3</a>. Difficulty data and openings: <a href="https://database.lichess.org">Lichess open database</a>, public domain.</p>
+  <p id="cred">Checker: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> by Chess.com and the Stockfish authors, under the <a href="stockfish-license.txt">GPL v3</a>. Difficulty data and openings: <a href="https://database.lichess.org">Lichess open database</a>, public domain. Typeface: Gabarito, under the <a href="font-license.txt">Open Font License</a>.</p>
 </div></section>
 
 <!-- Newest first. Add a line for every release. big: true shows the yellow notice before the update and the note after it. -->
 <script type="application/json" id="releases">[
+{"v":8,"on":"January 2, 2027","big":false,"text":"Counts opens with nothing about the player attached, adds a switch to turn that off, and no longer loads its font from Google."},
 {"v":7,"on":"January 2, 2027","big":false,"text":"Counts visits with Vercel Web Analytics."},
 {"v":6,"on":"January 1, 2027","big":true,"text":"From now on, the app tells you right here when there’s a new version."},
 {"v":5,"on":"December 31, 2026","big":true,"text":"More variety at every level: more kinds of tactics, and fewer checkmates for beginners."}
@@ -258,6 +257,19 @@ async function link() {
   if (!log.length && $('pick').hidden) chooser();
 }
 function saySave() { $('save').textContent = cloud && cloud.ok ? 'Your progress is saved to your Claude account, private to you, and follows you between devices.' : localOK ? 'Your progress is saved in this browser on this device only.' : 'This browser is blocking storage, so progress will be lost when you close the page.'; }
+
+/* ---------- the tally of opens ---------- */
+/* An empty message to api/open.js, which adds one and keeps nothing about the sender. Not sent if the player switched it off,
+   or if this browser blocks storage and so couldn't remember that they had. */
+const canKeep = (() => { try { return localStorage.length >= 0; } catch (e) { return false; } })();
+function sayCount(now) {
+  const off = store.get('nocount'); $('count').hidden = !canKeep; $('count').textContent = off ? 'Count my opens again' : 'Don\u2019t count my opens';
+  $('countsay').textContent = !canKeep ? 'This browser is blocking storage, so your opens aren\u2019t counted.' : off ? 'Your opens aren\u2019t counted on this device, for as long as this browser keeps the app\u2019s saved data.' : now ? 'Your opens are counted again, starting next time.' : '';
+}
+$('count').onclick = () => { store.set('nocount', !store.get('nocount')); sayCount(true); }; sayCount();
+/* a reload for a new version is the same open, so it isn't counted twice */
+const again = (() => { try { const a = sessionStorage.getItem('ecp.again'); sessionStorage.removeItem('ecp.again'); return a; } catch (e) { return null; } })();
+if (canKeep && !again && !store.get('nocount')) fetch('api/open', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true }).catch(() => {});
 
 /* ---------- puzzle makers in the background ---------- */
 const makers = []; let judge = null, making = false, wanted = 0, judged = {};
@@ -498,7 +510,7 @@ link();
 function triedIt() { try { return sessionStorage.getItem('ecp.up') === String(fresh.v); } catch (e) { return true; } }      /* reloaded for this version already, yet still here: don't loop */
 function renew() {
   if (cur && !cur.failed && !cur.done && ['intro', 'solve', 'reply'].includes(phase)) store.set('now', { p: cur.p, rated: cur.rated, lead: cur.lead, hinted: cur.hinted, q: queue.map(e => e.t), t: Date.now() });
-  try { sessionStorage.setItem('ecp.up', fresh.v); } catch (e) {} location.reload();
+  try { sessionStorage.setItem('ecp.up', fresh.v); sessionStorage.setItem('ecp.again', 1); } catch (e) {} location.reload();
 }
 function resume() {
   const n = store.get('now'); try { localStorage.removeItem('ecp.now'); } catch (e) {}
