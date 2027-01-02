@@ -422,6 +422,17 @@ function review(e, back, now) {
   }; S.jump = at; go('board', 'play'); at(now ? S.mv.length : 0);
 }
 
+/* ---------- the tally of opens ---------- */
+/* An empty message to api/open.js, which adds one and keeps nothing about the sender. Not sent if the player switched it off,
+   or if this browser blocks storage and so couldn't remember that they had. */
+const canKeep = (() => { try { return localStorage.length >= 0; } catch (e) { return false; } })();
+function sayCount(now) {
+  const off = store.get('nocount'); $('count').hidden = !canKeep; $('count').textContent = off ? 'Count my opens again' : 'Don\u2019t count my opens';
+  $('countsay').textContent = !canKeep ? 'This browser is blocking storage, so your opens aren\u2019t counted.' : off ? 'Your opens aren\u2019t counted on this device, for as long as this browser keeps the app\u2019s saved data.' : now ? 'Your opens are counted again, starting next time.' : '';
+}
+$('count').onclick = () => { store.set('nocount', !store.get('nocount')); sayCount(true); }; sayCount();
+if (canKeep && !store.get('nocount')) fetch('api/open', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true }).catch(() => {});
+
 /* ---------- start ---------- */
 const asking = y => { $('wipe2').hidden = $('wipe3').hidden = !y; $('wipe').hidden = y; }; $('wipe').onclick = () => asking(true); $('wipe3').onclick = () => asking(false);
 $('wipe2').onclick = async () => { asking(false); prefs.reset = Date.now(); delete prefs.last; log = []; sent = {}; digest(); store.set('game', null); keep(); drawHome(); scrollTo(0, 0); if (cloud) try { for (const d of (await cloud.col.get()).docs) if (d.id !== 'prefs') await cloud.doc(d.id).delete(); } catch (e) {} };

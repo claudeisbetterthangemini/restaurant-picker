@@ -37,9 +37,6 @@ button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
 main{padding-top:env(safe-area-inset-top);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<!-- Counts visits: country, device and browser. No cookies, no progress, and not which opening is on screen. Needs a connection; the app works the same without it. -->
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; va('beforeSend', e => ({ ...e, url: e.url.split('#')[0] }));</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -207,6 +204,7 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:700;
 <style>
 #about{padding-top:34px;display:grid;gap:14px}
 #about dl{margin:0;display:grid;gap:14px}#about dt{font-weight:700}#about dd{margin:2px 0 0;max-width:66ch}
+#tally{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}#about dd#tally{margin-top:10px}#tally .btn{flex:none}
 #about a{color:inherit}
 @media(min-width:760px){#about dl{grid-template-columns:1fr 1fr;gap:20px 44px}}
 #tabs{position:fixed;inset:auto 0 0;z-index:10;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
@@ -223,6 +221,7 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:700;
     <div><dt>What your level changes</dt><dd>Which openings are suggested first, how deep the tests go, and how strong the computer is after the book. Nothing is locked: every line can be opened at any level.</dd></div>
     <div><dt>How reviews come back</dt><dd>A move you get right returns after 1 day, then 3, 7, 16, 35 and 80. A miss comes back in the next test. Those gaps are a common memory-training pattern, not something measured on you.</dd></div>
     <div><dt>Stockfish</dt><dd id="asf">Loading…</dd></div>
+    <div><dt>What gets counted</dt><dd>Each time you open this app with a connection, it adds one to a tally, so its maker can see whether it's used and worth improving. The tally keeps only the time. It holds nothing about you, your device, where you are or what you do here, and there are no cookies. Vercel hosts the app and keeps the tally. Like any web host, it has to see your internet address and browser type to send you the app, and its delivery log holds them for a while. They never go into the tally.</dd><dd id="tally"><button class="btn" id="count" hidden></button><span id="countsay" role="status"></span></dd></div>
   </dl>
   <div class="row"><button class="btn" id="wipe" style="flex:none">Erase my progress</button><button class="btn warn" id="wipe2" hidden style="flex:none">Yes, erase everything</button><button class="btn" id="wipe3" hidden style="flex:none">Keep it</button></div>
   <p class="dim small" id="save"></p>
