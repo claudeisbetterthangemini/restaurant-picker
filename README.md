@@ -13,7 +13,12 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 - `model.js`: difficulty model fitted to 41,523 Lichess puzzles
 - `openings.js`: common openings, used as starting points
 - `worker.js`: runs the puzzle maker in the background
-- `sw.js`: keeps the app on the device for offline play. Raise the number in `chess-5` with every release, or phones keep the old files.
+- `sw.js`: keeps the app on the device for offline play, and reloads copies older than version 6, which can't do it themselves.
+
+## Releasing
+
+1. Raise the number in `chess-6` at the top of `sw.js`. Without this, phones keep the old files.
+2. Add a line at the top of the `releases` list in `index.html` with the same number, the date, and a sentence about what changed. Set `big` to `true` for anything players should know about: they get a yellow notice, then a note once they have it. With `false` the update arrives silently.
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 
 Difficulty data and openings come from the [Lichess open database](https://database.lichess.org) (CC0).

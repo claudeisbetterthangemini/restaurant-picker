@@ -92,13 +92,18 @@ h1{font-size:19px;font-weight:700;line-height:1.1;padding-bottom:4px}
 #pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px}
 #pick .btn{padding:10px 12px;text-align:left;line-height:1.2}
 #pick small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
-@media(min-width:760px){#play .wrap{display:grid;grid-template-columns:minmax(0,min(560px,calc(100vh - 60px))) minmax(260px,1fr);column-gap:36px;align-content:start}#board{grid-column:1;grid-row:1/7;margin:0;border-radius:6px;align-self:start}header,#say,#ctl,#why,#aim,#pick,#tip{grid-column:2}#play{padding:28px 0 40px}}
+#news{margin-top:14px;padding:13px 14px 14px;border-radius:12px;background:var(--deep);color:var(--on);font-size:16px;display:grid;gap:10px}
+#news b{display:block;font-size:19px;line-height:1.2;padding-bottom:3px}
+#news .btn{background:#ffffff26;justify-self:start;padding:0 22px}
+#news.ready{background:var(--sun);color:var(--sunink)}#news.ready .btn{background:#3b0b1f;color:#fde9ed;justify-self:stretch}
+@media(min-width:760px){#play .wrap{display:grid;grid-template-columns:minmax(0,min(560px,calc(100vh - 60px))) minmax(260px,1fr);column-gap:36px;align-content:start}#board{grid-column:1;grid-row:1/7;margin:0;border-radius:6px;align-self:start}header,#say,#ctl,#why,#aim,#pick,#tip,#news{grid-column:2}#play{padding:28px 0 40px}}
 </style>
 <main id="play"><div class="wrap">
   <header><h1>Endless chess puzzles</h1><p id="lvl" hidden>your level<b id="num"></b></p></header>
   <div id="say" role="status" aria-live="polite"><strong id="big">Where should we start?</strong><span id="sub">Pick the closest. It adjusts as you play.</span></div>
   <div id="board" class="idle" aria-label="Chess board"></div>
   <p id="tip" hidden><b>On iPhone, add this to your Home Screen before you start.</b> Tap Share, then Add to Home Screen, and open it from there. Progress made here in Safari doesn’t move over, and Safari can delete it if you stay away for a week.</p>
+  <div id="news" role="status" hidden><p id="newsay"></p><button class="btn" id="newsgo"></button></div>
   <div id="pick">
     <button class="btn" data-l="750">New to chess<small>I know how the pieces move</small></button>
     <button class="btn" data-l="1150">Casual<small>I play now and then</small></button>
@@ -154,7 +159,7 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 #how dt{font-weight:700;font-size:19px}#how dd{margin:2px 0 0;max-width:66ch}
 #reset{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #reset .btn{flex:none}
-#save,#cred{color:var(--dim);font-size:15px}#how a{color:inherit}
+#save,#cred,#ver{color:var(--dim);font-size:15px}#verbox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}#verbox .btn{flex:none}#how a{color:inherit}
 @media(min-width:760px){#how dl{grid-template-columns:1fr 1fr;gap:22px 48px}}
 </style>
 <section id="how"><div class="wrap">
@@ -169,8 +174,15 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
   </dl>
   <div id="reset"><button class="btn" id="relevel">Change my level</button><button class="btn" id="wipe">Erase my progress</button><button class="btn go" id="wipe2" hidden>Yes, erase everything</button><button class="btn" id="wipe3" hidden>Keep it</button></div>
   <p id="save"></p>
+  <div id="verbox"><p id="ver"></p><button class="btn" id="look" hidden>Check for a new version</button></div>
   <p id="cred">Checker: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> by Chess.com and the Stockfish authors, under the <a href="stockfish-license.txt">GPL v3</a>. Difficulty data and openings: <a href="https://database.lichess.org">Lichess open database</a>, public domain.</p>
 </div></section>
+
+<!-- Newest first. Add a line for every release. big: true shows the yellow notice before the update and the note after it. -->
+<script type="application/json" id="releases">[
+{"v":6,"on":"January 1, 2027","big":true,"text":"From now on, the app tells you right here when there’s a new version."},
+{"v":5,"on":"December 31, 2026","big":true,"text":"More variety at every level: more kinds of tactics, and fewer checkmates for beginners."}
+]</script>
 
 <script src="engine.js"></script>
 <script src="tactics.js"></script>
@@ -178,6 +190,8 @@ h3{font-size:19px;margin:0 0 10px;font-weight:700}
 {
 const $ = i => document.getElementById(i), C = window.Chess;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+/* this copy of the app, and a newer one once it has arrived */
+const releases = d => JSON.parse(d.getElementById('releases').textContent), RELEASES = releases(document), HERE = RELEASES[0]; let fresh = null;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('ecp.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('ecp.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -424,7 +438,7 @@ $('show').onclick = async () => {
 };
 const needsTip = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
 let queue = [];
-$('next').onclick = () => { if (queue.length) start(asPuzzle(queue.shift()), false); else ask(); };
+$('next').onclick = () => { if (fresh && !queue.length && !triedIt()) renew(); else if (queue.length) start(asPuzzle(queue.shift()), false); else ask(); };
 const asPuzzle = e => ({ fen: e.f, last: e.l, line: e.s, after: e.a, rating: e.p, themes: tagsOf(e), goal: e.g });
 
 /* ---------- progress ---------- */
@@ -469,9 +483,54 @@ const TWO = (navigator.hardwareConcurrency || 4) > 2 ? 2 : 1; /* one plain puzzl
 for (let i = 0; i < TWO; i++) { makers.push(null); spawn(w => { makers[i] = w; if (i === TWO - 1) w.postMessage({ deep: document.baseURI, part: 1 / (3 - TWO) }); feed(); }); }
 spawn(w => { judge = w; rename(); });
 sfStart(); saySF();
-if (log.length) begin();
+if (log.length && !resume()) begin();
 link();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- new versions ----------
+   The phone keeps the whole app, so a new version has to be fetched, and the open page replaced, before anyone sees it.
+   Looks for one at every start, every return to the app and every half hour. Once it is on the phone the page reloads at the
+   first moment that disturbs nothing: right after opening, on coming back to the app, or with the next puzzle.
+   A release marked big also shows a notice with a button. An unsolved puzzle is carried across the reload. */
+function triedIt() { try { return sessionStorage.getItem('ecp.up') === String(fresh.v); } catch (e) { return true; } }      /* reloaded for this version already, yet still here: don't loop */
+function renew() {
+  if (cur && !cur.failed && !cur.done && ['intro', 'solve', 'reply'].includes(phase)) store.set('now', { p: cur.p, rated: cur.rated, lead: cur.lead, hinted: cur.hinted, q: queue.map(e => e.t), t: Date.now() });
+  try { sessionStorage.setItem('ecp.up', fresh.v); } catch (e) {} location.reload();
+}
+function resume() {
+  const n = store.get('now'); try { localStorage.removeItem('ecp.now'); } catch (e) {}
+  if (!n || Date.now() - n.t > 3600000 || (n.rated && seen.has(keyOf(n.p.fen)))) return false;
+  $('pick').hidden = $('tip').hidden = true; queue = games().filter(e => (n.q || []).includes(e.t)).reverse(); start(n.p, n.rated, n.lead); cur.hinted = n.hinted; return true;
+}
+const notes = L => L.slice().reverse().map(x => esc(x.text)).join(' ');
+function notice(ready, L) {
+  const n = $('news'); n.hidden = false; n.className = ready ? 'ready' : ''; $('newsgo').textContent = ready ? 'Update now' : 'Got it';
+  $('newsay').innerHTML = ready ? `<b>A new version is ready</b>${notes(L)} It loads with your next puzzle. Your progress stays.` : `<b>You have the new version</b>${notes(L)}`;
+  n.style.pointerEvents = 'none'; setTimeout(() => n.style.pointerEvents = '', 700);      /* it pushes the buttons down: don't catch a tap meant for them */
+}
+$('newsgo').onclick = () => { if (fresh) renew(); else { $('news').hidden = true; store.set('told', HERE.v); } };
+const version = s => $('ver').textContent = `Version ${HERE.v}, ${HERE.on}.${s ? ' ' + s : ''}`;
+const told = store.get('told'), since = RELEASES.filter(x => x.big && x.v > (told || 4)); version();
+if (!log.length && !told) store.set('told', HERE.v); else if (since.length) notice(false, since);
+let used = false, looked = 0, reg = null; for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => used = true, { capture: true, once: true });
+async function arrived() {
+  let L; try { L = releases(new DOMParser().parseFromString(await (await fetch('./', { cache: 'no-store' })).text(), 'text/html')); } catch (e) { return; }
+  if (!L || !(L[0].v > HERE.v)) return; fresh = L[0]; version('A newer one is ready.'); $('look').hidden = true;
+  if (!used && performance.now() < 30000 && !triedIt()) return renew();
+  const big = L.filter(x => x.big && x.v > HERE.v); if (big.length || triedIt()) notice(true, big);
+}
+async function look(asked) {
+  if (!reg || fresh || (!asked && Date.now() - looked < 60000)) return; looked = Date.now(); if (asked) version('Checking\u2026');
+  try { await reg.update(); const w = reg.installing; if (!w) { if (!fresh) version('This is the latest.'); return; }
+    version('Getting a newer one\u2026'); w.addEventListener('statechange', () => { if (w.state === 'redundant') version('A newer one didn\u2019t finish downloading. Check your connection and try again.'); });
+  } catch (e) { version('Couldn\u2019t check for a newer one. You may be offline.'); }
+}
+$('look').onclick = () => look(true);
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker; sw.addEventListener('message', e => { if (e.data === 'hello' && e.ports[0]) e.ports[0].postMessage('hi'); }); sw.startMessages && sw.startMessages(); sw.addEventListener('controllerchange', arrived);
+  sw.register('sw.js').then(r => { reg = r; $('look').hidden = false; look(); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (fresh && !triedIt() && ((phase === 'solve' && cur.rated && !cur.failed && !cur.i) || (phase === 'idle' && wanted))) renew(); else look(); });
+  addEventListener('online', () => look()); setInterval(() => { if (!document.hidden) look(); }, 1800000);
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ log, prefs }));
 }
