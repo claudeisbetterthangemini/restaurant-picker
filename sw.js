@@ -1,5 +1,5 @@
 /* Keeps the whole app on the device so it opens without a connection. A new release replaces every file together. */
-const V = 'chess-6', FILES = ['./', 'engine.js', 'openings.js', 'model.js', 'tactics.js', 'compose.js', 'maker.js', 'worker.js', 'stockfish.js', 'stockfish.wasm', 'stockfish-license.txt', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const V = 'chess-7', FILES = ['./', 'engine.js', 'openings.js', 'model.js', 'tactics.js', 'compose.js', 'maker.js', 'worker.js', 'stockfish.js', 'stockfish.wasm', 'stockfish-license.txt', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const old = (await caches.keys()).filter(k => k !== V); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim(); if (!old.length) return;

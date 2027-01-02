@@ -15,9 +15,13 @@ Pushing here does not deploy anything: `vercel.json` switches automatic builds o
 - `worker.js`: runs the puzzle maker in the background
 - `sw.js`: keeps the app on the device for offline play, and reloads copies older than version 6, which can't do it themselves.
 
+## Visit counts
+
+The page loads Vercel Web Analytics, which is switched on for this Vercel project. It counts visits by country, device and browser, without cookies. It is not sent any progress or puzzle data, and it records nothing while a phone is offline.
+
 ## Releasing
 
-1. Raise the number in `chess-6` at the top of `sw.js`. Without this, phones keep the old files.
+1. Raise the number in `chess-7` at the top of `sw.js`. Without this, phones keep the old files.
 2. Add a line at the top of the `releases` list in `index.html` with the same number, the date, and a sentence about what changed. Set `big` to `true` for anything players should know about: they get a yellow notice, then a note once they have it. With `false` the update arrives silently.
 - `stockfish.js`, `stockfish.wasm`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPL v3, see `stockfish-license.txt`
 
